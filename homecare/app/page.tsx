@@ -32,7 +32,7 @@ export default function Landing() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-12 lg:grid-cols-2 lg:pt-20">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-800 ring-1 ring-brand-200">
-              Now in Kandy · free during the pilot
+              Now in Kandy 
             </p>
             <h1 className="mt-5 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
               Something broke? Find the right part and a shop that has it.
