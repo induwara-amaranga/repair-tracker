@@ -4,24 +4,22 @@ import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { StockBadge, VerifiedBadge } from "@/components/domain";
 import { Icon } from "@/components/icons";
 import { MapViewLazy } from "@/components/map-view-lazy";
-import { getComponent, getSupplier, listings, suppliers } from "@/lib/mock-data";
+import { getCatalogue, getSuppliers } from "@/lib/data";
 import { directionsLink, lkr, waLink } from "@/lib/format";
-
-export function generateStaticParams() {
-  return suppliers.map((s) => ({ id: s.id }));
-}
 
 export default async function SupplierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const s = getSupplier(id);
+  const [{ suppliers, listings }, { components }] = await Promise.all([getSuppliers(), getCatalogue()]);
+  const s = suppliers.find((x) => x.id === id);
   if (!s) notFound();
   const mine = listings.filter((l) => l.supplierId === s.id);
+  const getComponent = (cid: string) => components.find((c) => c.id === cid);
 
   return (
     <>
-      <PageHeader title={s.name} description={`${s.address} · ${s.openingHours}`} back={{ href: "/suppliers", label: "Shops near me" }}
+      <PageHeader title={s.name} description={[s.address, s.openingHours].filter(Boolean).join(" · ")} back={{ href: "/suppliers", label: "Shops near me" }}
         action={<>
-          <a href={waLink(s.whatsapp, "Hi, I found you on HomeCare.")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-green-700"><Icon name="chat" className="size-4" />WhatsApp</a>
+          {s.whatsapp && <a href={waLink(s.whatsapp, "Hi, I found you on HomeCare.")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-green-700"><Icon name="chat" className="size-4" />WhatsApp</a>}
           <a href={`tel:${s.phone}`} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Icon name="phone" className="size-4" />{s.phone}</a>
         </>} />
 
@@ -30,6 +28,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="Listed parts" description="Prices and stock are reported by the shop." />
+          {!mine.length && <p className="px-5 py-8 text-center text-sm text-slate-500">This shop hasn&apos;t listed any parts yet.</p>}
           <ul className="divide-y divide-slate-100">
             {mine.map((l) => {
               const c = l.componentId ? getComponent(l.componentId) : null;

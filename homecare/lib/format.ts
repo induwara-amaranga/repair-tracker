@@ -1,16 +1,19 @@
-import { TODAY } from "./mock-data";
-
 const DAY = 86_400_000;
 
-export const lkr = (n: number) => `LKR ${n.toLocaleString("en-LK")}`;
-
-export function formatDate(iso: string) {
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** Today's date (YYYY-MM-DD) in Sri Lanka time. */
+export function todayIso() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
 }
 
-/** Whole days from TODAY to the given date (negative = in the past). */
-export function daysFromToday(iso: string) {
-  return Math.round((new Date(iso + "T00:00:00").getTime() - new Date(TODAY + "T00:00:00").getTime()) / DAY);
+export const lkr = (n: number | null | undefined) => `LKR ${(n ?? 0).toLocaleString("en-LK")}`;
+
+export function formatDate(iso: string) {
+  return new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** Whole days from today to the given date (negative = in the past). */
+export function daysFromToday(iso: string, today = todayIso()) {
+  return Math.round((new Date(iso.slice(0, 10) + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / DAY);
 }
 
 export function dueLabel(iso: string) {
@@ -45,7 +48,7 @@ export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: numbe
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export const waLink = (num: string, text: string) => `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+export const waLink = (num: string, text: string) => `https://wa.me/${num.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 export const directionsLink = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
 const UNITS: Record<string, string> = { uf: "µF", vac: "VAC", v: "V", w: "W", mm: "mm", c: "°C", pct: "%" };

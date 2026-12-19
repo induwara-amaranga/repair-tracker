@@ -103,6 +103,7 @@ export function BarList({ title, data }: { title: string; data: Datum[] }) {
 
   return (
     <ChartFrame title={title} table={<TableView data={sorted} labelHeader="Appliance" />}>
+      {!sorted.length && <p className="py-6 text-center text-sm text-slate-500">No spending recorded yet.</p>}
       <ul className="space-y-2.5">
         {sorted.map((d, i) => (
           <li key={d.label} className="relative" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>

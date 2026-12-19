@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { Card, PageHeader, StatTile } from "@/components/ui";
 import { BarList, ColumnChart } from "@/components/charts";
-import { TODAY } from "@/lib/mock-data";
-import { lkr } from "@/lib/format";
+import { getHomeData } from "@/lib/data";
+import { lkr, todayIso } from "@/lib/format";
 import { byAppliance, byMonth, spendForYear } from "@/lib/spending";
 
 export const metadata: Metadata = { title: "Expenses" };
 
-export default function ExpensesPage() {
-  const year = Number(TODAY.slice(0, 4));
-  const items = spendForYear(year);
-  const lastYear = spendForYear(year - 1).reduce((a, s) => a + s.amount, 0);
+export default async function ExpensesPage() {
+  const data = await getHomeData();
+  const year = Number(todayIso().slice(0, 4));
+  const items = spendForYear(data, year);
+  const lastYear = spendForYear(data, year - 1).reduce((a, s) => a + s.amount, 0);
   const total = items.reduce((a, s) => a + s.amount, 0);
   const repairsTotal = items.filter((s) => s.kind === "repair").reduce((a, s) => a + s.amount, 0);
   const maintTotal = total - repairsTotal;
@@ -26,8 +27,8 @@ export default function ExpensesPage() {
         <StatTile label="Maintenance" value={lkr(maintTotal)} icon="calendar" sub="Paid services and supplies" />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card className="p-5"><ColumnChart title="Spending per month" data={byMonth(year)} height={220} /></Card>
-        <Card className="p-5"><BarList title="Spending per appliance (all time)" data={byAppliance()} /></Card>
+        <Card className="p-5"><ColumnChart title="Spending per month" data={byMonth(data, year)} height={220} /></Card>
+        <Card className="p-5"><BarList title="Spending per appliance (all time)" data={byAppliance(data)} /></Card>
       </div>
     </>
   );

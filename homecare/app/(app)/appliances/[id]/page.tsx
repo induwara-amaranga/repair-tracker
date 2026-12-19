@@ -5,34 +5,42 @@ import { SafetyBadge } from "@/components/domain";
 import { Icon } from "@/components/icons";
 import { MaintenanceList } from "@/components/maintenance-list";
 import { ScheduleSuggestions } from "@/components/schedule-suggestions";
-import { appliances, categoryLabels, getAppliance, getCategory, getComponent, getModel, repairs, tasks, TODAY } from "@/lib/mock-data";
-import { ageYears, formatDate, lkr } from "@/lib/format";
+import { getAppliance, getCatalogue, getHomeData } from "@/lib/data";
+import { categoryLabel } from "@/lib/categories";
+import { ageYears, formatDate, lkr, todayIso } from "@/lib/format";
 import { repairCostRatio } from "@/lib/spending";
 
-export function generateStaticParams() {
-  return appliances.map((a) => ({ id: a.id }));
-}
-
-export default async function ApplianceDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function ApplianceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   const { id } = await params;
-  const a = getAppliance(id);
+  const a = await getAppliance(id);
   if (!a) notFound();
+  const [{ tasks, repairs }, cat, { new: isNew }] = await Promise.all([getHomeData(), getCatalogue(), searchParams]);
+  const TODAY = todayIso();
 
-  const model = getModel(a.applianceModelId);
+  const model = a.applianceModelId ? cat.applianceModels.find((m) => m.id === a.applianceModelId) : undefined;
   const myTasks = tasks.filter((t) => t.applianceId === a.id);
-  const myRepairs = repairs.filter((r) => r.applianceId === a.id).sort((x, y) => y.repairedOn.localeCompare(x.repairedOn));
-  const { cost, ratio } = repairCostRatio(a.id, TODAY);
+  const myRepairs = repairs.filter((r) => r.applianceId === a.id);
+  const { cost, ratio } = repairCostRatio(a, repairs, TODAY);
   const warranty = a.warrantyUntil && a.warrantyUntil >= TODAY;
+  const details: [string, string][] = [
+    ["Brand", a.brand || "—"], ["Model number", a.modelNumber || "—"],
+    ...(a.serialNumber ? [["Serial number", a.serialNumber] as [string, string]] : []),
+    ["Purchased", a.purchaseDate ? `${formatDate(a.purchaseDate)} (${ageYears(a.purchaseDate)} yrs)` : "—"],
+    ["Purchase price", a.purchasePriceLkr != null ? lkr(a.purchasePriceLkr) : "—"],
+  ];
 
   return (
     <>
-      <PageHeader title={a.nickname} description={`${a.brand} ${a.modelNumber} · ${categoryLabels[a.category]} · ${a.room}`}
+      <PageHeader title={a.nickname} description={[a.brand, a.modelNumber, categoryLabel(a.category), a.room].filter(Boolean).join(" · ")}
         back={{ href: "/appliances", label: "Appliances" }}
         action={<>
           <ButtonLink href={`/repairs/new?appliance=${a.id}`} variant="secondary"><Icon name="wrench" className="size-4" />Log repair</ButtonLink>
           <ButtonLink href={`/appliances/${a.id}/assistant`}><Icon name="sparkles" className="size-4" />Something&apos;s wrong?</ButtonLink>
         </>} />
 
+      {isNew && (
+        <div className="mb-6"><Notice tone="blue" icon="check">Appliance saved. Add a maintenance schedule below so HomeCare can remind you.</Notice></div>
+      )}
       {ratio > 0.5 && (
         <div className="mb-6">
           <Notice tone="amber">
@@ -44,11 +52,11 @@ export default async function ApplianceDetail({ params }: { params: Promise<{ id
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <CardHeader title="Maintenance" description={`${myTasks.length} recurring tasks`} />
-            {myTasks.length ? <MaintenanceList initial={myTasks} showAppliance={false} /> : <EmptyState icon="calendar" title="No tasks yet">Use the AI suggestions below to create a schedule.</EmptyState>}
+            <CardHeader title="Maintenance" description={`${myTasks.length} recurring task${myTasks.length === 1 ? "" : "s"}`} />
+            {myTasks.length ? <MaintenanceList initial={myTasks} showAppliance={false} /> : <EmptyState icon="calendar" title="No tasks yet">Use the suggestions below to create a schedule.</EmptyState>}
           </Card>
 
-          <ScheduleSuggestions category={a.category} />
+          <ScheduleSuggestions applianceId={a.id} />
 
           <Card>
             <CardHeader title="Repair history" />
@@ -61,8 +69,8 @@ export default async function ApplianceDetail({ params }: { params: Promise<{ id
                       <p className="font-medium text-slate-900">{r.problem}</p>
                       <span className="text-sm tabular-nums text-slate-700">{lkr(r.partsCostLkr + r.labourCostLkr)}</span>
                     </div>
-                    <p className="text-sm text-slate-600">{r.partDescription}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{formatDate(r.repairedOn)} · {r.repairedBy === "self" ? "Fixed myself" : r.technicianName}{r.outcome !== "fixed" ? " · partially fixed" : ""}</p>
+                    {r.partDescription && <p className="text-sm text-slate-600">{r.partDescription}</p>}
+                    <p className="mt-0.5 text-xs text-slate-500">{formatDate(r.repairedOn)} · {r.repairedBy === "self" ? "Fixed myself" : r.technicianName ?? "Technician"}{r.outcome !== "fixed" ? ` · ${r.outcome === "partially_fixed" ? "partly fixed" : "not fixed"}` : ""}</p>
                   </li>
                 ))}
               </ol>
@@ -74,10 +82,7 @@ export default async function ApplianceDetail({ params }: { params: Promise<{ id
           <Card>
             <CardHeader title="Details" />
             <dl className="divide-y divide-slate-100 text-sm">
-              {[
-                ["Brand", a.brand], ["Model number", a.modelNumber], ["Purchased", `${formatDate(a.purchaseDate)} (${ageYears(a.purchaseDate)} yrs)`],
-                ["Purchase price", lkr(a.purchasePriceLkr)],
-              ].map(([k, v]) => (
+              {details.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium text-slate-900">{v}</dd></div>
               ))}
               <div className="flex justify-between gap-3 px-5 py-2.5">
@@ -85,6 +90,7 @@ export default async function ApplianceDetail({ params }: { params: Promise<{ id
                 <dd>{warranty ? <Badge tone="teal">Until {formatDate(a.warrantyUntil!)}</Badge> : <Badge>Expired / none</Badge>}</dd>
               </div>
             </dl>
+            {a.notes && <p className="border-t border-slate-100 px-5 py-3 text-sm text-slate-600">{a.notes}</p>}
             {model?.manualUrl && (
               <a href={model.manualUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 border-t border-slate-100 px-5 py-3 text-sm font-medium text-brand-700 hover:underline">
                 Manufacturer manual <Icon name="external" className="size-3.5" />
@@ -94,10 +100,12 @@ export default async function ApplianceDetail({ params }: { params: Promise<{ id
 
           <Card>
             <CardHeader title="Known parts" description={model ? "From the HomeCare catalogue" : undefined} />
-            {model ? (
+            {model && model.componentIds.length ? (
               <ul className="divide-y divide-slate-100">
                 {model.componentIds.map((cid) => {
-                  const c = getComponent(cid)!;
+                  const c = cat.components.find((x) => x.id === cid);
+                  if (!c) return null;
+                  const level = cat.categories.find((x) => x.id === c.categoryId)?.safetyLevel;
                   return (
                     <li key={cid}>
                       <Link href={`/parts/components/${cid}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50">
@@ -105,7 +113,7 @@ export default async function ApplianceDetail({ params }: { params: Promise<{ id
                           <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
                           <p className="font-mono text-xs text-slate-500">{c.partNumber}</p>
                         </div>
-                        <SafetyBadge level={getCategory(c.categoryId)!.safetyLevel} />
+                        {level && <SafetyBadge level={level} />}
                       </Link>
                     </li>
                   );

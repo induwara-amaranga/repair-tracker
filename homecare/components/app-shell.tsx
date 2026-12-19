@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 import { cn } from "@/lib/format";
-import { currentUser, homes } from "@/lib/mock-data";
 
 type NavItem = { href: string; label: string; icon: IconName };
 const sections: { title: string; items: NavItem[] }[] = [
@@ -32,7 +31,7 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: "Other",
     items: [
       { href: "/supplier", label: "Supplier portal", icon: "store" },
-      { href: "/admin", label: "Admin", icon: "shield" },
+      { href: "/settings", label: "Settings", icon: "user" },
     ],
   },
 ];
@@ -57,7 +56,19 @@ export function Logo() {
   );
 }
 
-function Nav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+// The current path is request-time data: read it inside <Suspense> so the shell can prerender.
+function Nav({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Suspense fallback={<NavLinks pathname="" onNavigate={onNavigate} />}>
+      <NavWithPath onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+function NavWithPath({ onNavigate }: { onNavigate?: () => void }) {
+  return <NavLinks pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   return (
     <nav className="space-y-6">
       {sections.map((s) => (
@@ -85,23 +96,8 @@ function Nav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => vo
   );
 }
 
-function UserCard() {
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-      <span className="grid size-9 place-items-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
-        {currentUser.name.split(" ").map((p) => p[0]).join("")}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-900">{currentUser.name}</p>
-        <p className="truncate text-xs text-slate-500">{homes[0].name} · {homes[0].city}</p>
-      </div>
-      <Link href="/login" className="text-slate-400 hover:text-slate-700" aria-label="Sign out"><Icon name="logout" className="size-4" /></Link>
-    </div>
-  );
-}
-
-export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+/** `user` is the signed-in user's card (a server component streamed in by the layout). */
+export function AppShell({ children, user }: { children: ReactNode; user: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -109,8 +105,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex">
         <div className="px-2"><Logo /></div>
-        <div className="mt-8 flex-1 overflow-y-auto"><Nav pathname={pathname} /></div>
-        <UserCard />
+        <div className="mt-8 flex-1 overflow-y-auto"><Nav /></div>
+        {user}
       </aside>
 
       {/* Mobile top bar */}
@@ -130,8 +126,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Logo />
               <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close menu"><Icon name="x" /></button>
             </div>
-            <div className="mt-6 flex-1 overflow-y-auto"><Nav pathname={pathname} onNavigate={() => setOpen(false)} /></div>
-            <UserCard />
+            <div className="mt-6 flex-1 overflow-y-auto"><Nav onNavigate={() => setOpen(false)} /></div>
+            {user}
           </div>
         </div>
       )}
@@ -141,17 +137,27 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       {/* Mobile bottom tabs */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white lg:hidden">
-        {mobileTabs.map((t) => {
-          const active = isActive(pathname, t.href);
-          return (
-            <Link key={t.href} href={t.href} className={cn("flex flex-col items-center gap-1 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-slate-500")}>
-              <Icon name={t.icon} className="size-5" />
-              {t.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <Suspense fallback={<MobileTabs pathname="" />}><MobileTabsWithPath /></Suspense>
     </div>
+  );
+}
+
+function MobileTabsWithPath() {
+  return <MobileTabs pathname={usePathname()} />;
+}
+
+function MobileTabs({ pathname }: { pathname: string }) {
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white lg:hidden">
+      {mobileTabs.map((t) => {
+        const active = isActive(pathname, t.href);
+        return (
+          <Link key={t.href} href={t.href} className={cn("flex flex-col items-center gap-1 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-slate-500")}>
+            <Icon name={t.icon} className="size-5" />
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

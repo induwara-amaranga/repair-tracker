@@ -1,5 +1,5 @@
-// Mirrors the database tables in MVP_IMPLEMENTATION_GUIDE.md (section 6).
-// Replace the mock data with Supabase queries later; the shapes stay the same.
+// Front-end shapes of the database rows (MVP_IMPLEMENTATION_GUIDE.md, section 6).
+// lib/data.ts maps Supabase rows (snake_case) into these.
 
 export type SafetyLevel = "diy" | "caution" | "technician";
 export type MatchType = "exact" | "oem_superseded" | "verified_compatible" | "spec_match_unverified";
@@ -20,10 +20,12 @@ export interface Appliance {
   brand: string;
   modelNumber: string;
   nickname: string;
-  purchaseDate: string; // ISO date
-  purchasePriceLkr: number;
+  purchaseDate: string | null; // ISO date
+  purchasePriceLkr: number | null;
   warrantyUntil: string | null;
   applianceModelId: string | null;
+  serialNumber: string | null;
+  notes: string | null;
 }
 
 export interface MaintenanceTask {
@@ -94,6 +96,7 @@ export interface Compatibility {
 
 export interface Supplier {
   id: string;
+  ownerId: string | null;
   name: string;
   types: string[];
   phone: string;
@@ -122,5 +125,5 @@ export interface PartRequest {
   district: string;
   status: "open" | "found" | "closed";
   createdAt: string;
-  responses: { supplierId: string; priceLkr: number | null; message: string }[];
+  responses: { supplierId: string; supplierName: string; whatsapp: string; priceLkr: number | null; message: string }[];
 }

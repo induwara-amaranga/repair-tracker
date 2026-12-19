@@ -3,26 +3,27 @@ import { notFound } from "next/navigation";
 import { Card, CardHeader, Notice, PageHeader } from "@/components/ui";
 import { CompatibilityBadge, SafetyBadge, StockBadge, VerifiedBadge } from "@/components/domain";
 import { Icon } from "@/components/icons";
-import { applianceModels, compatibility, components, getCategory, getComponent, getSupplier, listings } from "@/lib/mock-data";
+import { getCatalogue, getComponentById, getSession, getSuppliers } from "@/lib/data";
+import { centreFor } from "@/lib/categories";
 import { distanceKm, lkr, specLabel, waLink } from "@/lib/format";
-
-const HOME = { lat: 7.2906, lng: 80.6337 }; // user's location (Kandy) in the demo
-
-export function generateStaticParams() {
-  return components.map((c) => ({ id: c.id }));
-}
 
 export default async function ComponentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const c = getComponent(id);
+  const c = await getComponentById(id);
   if (!c) notFound();
-  const cat = getCategory(c.categoryId)!;
+  const [{ home, profile }, { applianceModels, compatibility, components, categories }, { suppliers, listings }] =
+    await Promise.all([getSession(), getCatalogue(), getSuppliers()]);
+  const [lat, lng] = centreFor(home.district || profile.district);
+  const HOME = { lat, lng };
+  const getComponent = (cid: string) => (cid === c.id ? c : components.find((x) => x.id === cid));
+  const getSupplier = (sid: string) => suppliers.find((s) => s.id === sid);
+  const cat = categories.find((x) => x.id === c.categoryId) ?? { name: c.categoryId, safetyLevel: "caution" as const, verifyChecklist: [] };
   const subs = compatibility.filter((x) => x.componentId === c.id);
   const usedIn = applianceModels.filter((m) => m.componentIds.includes(c.id));
 
   const wanted = [{ id: c.id, isSub: false }, ...subs.map((s) => ({ id: s.substituteId, isSub: true }))];
   const nearby = wanted.flatMap((w) =>
-    listings.filter((l) => l.componentId === w.id && l.stockStatus !== "out_of_stock").map((l) => {
+    listings.filter((l) => l.componentId === w.id && l.stockStatus !== "out_of_stock" && getSupplier(l.supplierId) && getComponent(w.id)).map((l) => {
       const s = getSupplier(l.supplierId)!;
       return { l, s, part: getComponent(w.id)!, isSub: w.isSub, km: distanceKm(HOME.lat, HOME.lng, s.lat, s.lng) };
     }),
@@ -40,7 +41,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ id: 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <CardHeader title="Where to buy nearby" description="Exact part first, then substitutes. Sorted by distance." />
+            <CardHeader title="Where to buy nearby" description={`Exact part first, then substitutes. Sorted by distance from ${home.district || profile.district || "Kandy"}.`} />
             {nearby.length ? (
               <ul className="divide-y divide-slate-100">
                 {nearby.map(({ l, s, part, isSub, km }) => (
@@ -63,7 +64,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ id: 
                 ))}
               </ul>
             ) : (
-              <div className="px-5 py-8 text-center text-sm text-slate-500">No shop lists this part yet. <Link href="/requests" className="font-medium text-brand-700 hover:underline">Request it</Link> and nearby shops will be notified.</div>
+              <div className="px-5 py-8 text-center text-sm text-slate-500">No shop lists this part yet. <Link href="/requests" className="font-medium text-brand-700 hover:underline">Request it</Link> and shops in your district can reply.</div>
             )}
             <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Stock is reported by shops and may be out of date. Always confirm before you travel.</p>
           </Card>
@@ -73,7 +74,8 @@ export default async function ComponentPage({ params }: { params: Promise<{ id: 
               <CardHeader title="Replacements" description="Never choose a replacement by appearance alone." />
               <ul className="divide-y divide-slate-100">
                 {subs.map((x) => {
-                  const s = getComponent(x.substituteId)!;
+                  const s = getComponent(x.substituteId);
+                  if (!s) return null;
                   return (
                     <li key={s.id} className="px-5 py-4">
                       <div className="flex flex-wrap items-center gap-2">
@@ -93,6 +95,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ id: 
           <Card>
             <CardHeader title="Specifications" />
             <dl className="divide-y divide-slate-100 text-sm">
+              {!Object.keys(c.specs).length && <p className="px-5 py-3 text-sm text-slate-500">No specifications recorded.</p>}
               {Object.entries(c.specs).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 px-5 py-2.5">
                   <dt className="text-slate-500">{specLabel(k)}</dt>

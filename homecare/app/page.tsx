@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ButtonLink, Card } from "@/components/ui";
+import { Badge, ButtonLink, Card } from "@/components/ui";
 import { Icon, type IconName } from "@/components/icons";
-import { CompatibilityBadge, StockBadge, VerifiedBadge } from "@/components/domain";
+import { CompatibilityBadge, VerifiedBadge } from "@/components/domain";
 
 const steps: { icon: IconName; title: string; text: string }[] = [
   { icon: "appliance", title: "Register your appliances", text: "Rooms, model numbers, warranties and photos of rating labels, all in one place." },
@@ -48,13 +48,13 @@ export default function Landing() {
 
           {/* Product preview */}
           <Card className="p-5 shadow-lg shadow-slate-200/60">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Replacement for</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Example · Replacement for</p>
             <p className="mt-1 font-semibold text-slate-900">Run capacitor 35 µF 450 VAC · LG T2108VSAM</p>
             <div className="mt-4 space-y-3">
               {[
-                { name: "Lanka Electro Components", km: "0.4 km", price: "LKR 1,850", badge: "verified_compatible" as const, date: "2026-12-16" },
-                { name: "Katugastota Electricals", km: "3.8 km", price: "LKR 1,700", badge: "verified_compatible" as const, date: "2026-12-18" },
-                { name: "Hill Capital Appliance Parts", km: "0.6 km", price: "LKR 4,500", badge: "exact" as const, date: "2026-11-02" },
+                { name: "Example shop A", km: "0.4 km", price: "LKR 1,850", badge: "verified_compatible" as const, updated: "Updated 2 days ago" },
+                { name: "Example shop B", km: "3.8 km", price: "LKR 1,700", badge: "verified_compatible" as const, updated: "Updated today" },
+                { name: "Example shop C", km: "0.6 km", price: "LKR 4,500", badge: "exact" as const, updated: "Updated yesterday" },
               ].map((r) => (
                 <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
                   <div className="min-w-0">
@@ -65,7 +65,7 @@ export default function Landing() {
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-sm font-semibold text-slate-900 tabular-nums">{r.price}</span>
-                    <StockBadge status="in_stock" updatedAt={r.date} />
+                    <span className="inline-flex flex-col items-end gap-0.5"><Badge tone="green">In stock</Badge><span className="text-[11px] text-slate-500">{r.updated}</span></span>
                   </div>
                 </div>
               ))}
