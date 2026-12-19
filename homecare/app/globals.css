@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* HomeCare light theme */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Brand: teal */
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+
+  /* Chart roles (validated reference palette, light mode) */
+  --color-viz-series: #257de0;
+  --color-viz-text: #191919;
+  --color-viz-muted: #666666;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #f8fafc; /* slate-50 */
+  color: #0f172a; /* slate-900 */
+}
+
+/* Leaflet sits under dialogs and menus */
+.leaflet-container {
+  z-index: 0;
+  font-family: inherit;
+}
