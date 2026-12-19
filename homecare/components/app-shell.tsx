@@ -50,8 +50,8 @@ function isActive(pathname: string, href: string) {
 export function Logo() {
   return (
     <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-slate-900">
-      <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="home" className="size-4.5" /></span>
-      HomeCare
+      <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="wrench" className="size-4.5" /></span>
+      Repair Tracker
     </Link>
   );
 }

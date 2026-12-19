@@ -65,13 +65,13 @@ export function SupplierDirectory({ suppliers, counts, centre }: { suppliers: Su
               </div>
               {s.openingHours && <p className="mt-2 text-xs text-slate-500">{s.openingHours}</p>}
               <div className="mt-3 flex gap-2">
-                {s.whatsapp && <a href={waLink(s.whatsapp, "Hi, I found you on HomeCare.")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"><Icon name="chat" className="size-4" />WhatsApp</a>}
+                {s.whatsapp && <a href={waLink(s.whatsapp, "Hi, I found you on Repair Tracker.")} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"><Icon name="chat" className="size-4" />WhatsApp</a>}
                 <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><Icon name="phone" className="size-4" />Call</a>
                 <a href={directionsLink(s.lat, s.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Directions</a>
               </div>
             </Card>
           ))}
-          {!rows.length && <Card className="p-6 text-center text-sm text-slate-500">{suppliers.length ? "No shops match. Try a larger distance." : "No shops have joined HomeCare yet."}</Card>}
+          {!rows.length && <Card className="p-6 text-center text-sm text-slate-500">{suppliers.length ? "No shops match. Try a larger distance." : "No shops have joined Repair Tracker yet."}</Card>}
         </div>
       </div>
     </>

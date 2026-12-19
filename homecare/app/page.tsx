@@ -17,8 +17,8 @@ export default function Landing() {
     <div className="bg-white">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Link href="/" className="flex items-center gap-2 font-semibold text-slate-900">
-          <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="home" className="size-4.5" /></span>
-          HomeCare
+          <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="wrench" className="size-4.5" /></span>
+          Repair Tracker
         </Link>
         <div className="flex items-center gap-2">
           <ButtonLink href="/login" variant="ghost">Sign in</ButtonLink>
@@ -38,7 +38,7 @@ export default function Landing() {
               Something broke? Find the right part and a shop that has it.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600">
-              HomeCare helps you maintain, repair and understand everything in your home, from a monthly AC filter clean to the exact capacitor your washing machine needs.
+              Repair Tracker helps you maintain, repair and understand everything in your home, from a monthly AC filter clean to the exact capacitor your washing machine needs.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/login" className="px-5 py-2.5">Create your free account <Icon name="arrowRight" className="size-4" /></ButtonLink>
@@ -79,7 +79,7 @@ export default function Landing() {
       <section className="border-t border-slate-100 bg-slate-50">
         <div className="mx-auto max-w-6xl px-6 py-20">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">From maintenance to repair, connected</h2>
-          <p className="mt-2 max-w-2xl text-slate-600">Most apps stop at reminders. HomeCare follows the whole journey: something breaks, you identify the part, find a seller, fix it and record it.</p>
+          <p className="mt-2 max-w-2xl text-slate-600">Most apps stop at reminders. Repair Tracker follows the whole journey: something breaks, you identify the part, find a seller, fix it and record it.</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {steps.map((s) => (
               <Card key={s.title} className="p-5">
@@ -105,7 +105,7 @@ export default function Landing() {
 
       <footer className="border-t border-slate-100">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm text-slate-500">
-          <p>© 2026 HomeCare · Repair information is guidance only. Verify ratings and fit before buying.</p>
+          <p>© 2026 Repair Tracker · Repair information is guidance only. Verify ratings and fit before buying.</p>
           <div className="flex gap-4"><a href="#" className="hover:text-slate-800">Privacy</a><a href="#" className="hover:text-slate-800">Terms</a></div>
         </div>
       </footer>

@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "HomeCare", template: "%s · HomeCare" },
+  title: { default: "Repair Tracker", template: "%s · Repair Tracker" },
   description: "Maintain, repair and find parts for everything in your home.",
 };
 

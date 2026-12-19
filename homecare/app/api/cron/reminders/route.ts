@@ -51,7 +51,7 @@ export async function GET(req: Request) {
   }
 
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const from = process.env.RESEND_FROM ?? "HomeCare <onboarding@resend.dev>";
+  const from = process.env.RESEND_FROM ?? "Repair Tracker <onboarding@resend.dev>";
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   let sent = 0;
   for (const { email, items } of byUser.values()) {
@@ -59,7 +59,7 @@ export async function GET(req: Request) {
       from, to: email,
       subject: `${items.length} home maintenance task${items.length > 1 ? "s" : ""} due`,
       html: `<p>Coming up at home:</p><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>
-<p><a href="${site}/maintenance">Open HomeCare</a> to mark them done.</p>
+<p><a href="${site}/maintenance">Open Repair Tracker</a> to mark them done.</p>
 <p style="color:#64748b;font-size:12px">You get this because email reminders are on. Turn them off in <a href="${site}/settings">Settings</a>.</p>`,
     });
     if (sendError) console.error("reminder email failed", email.replace(/(.).*@/, "$1***@"), sendError.message);

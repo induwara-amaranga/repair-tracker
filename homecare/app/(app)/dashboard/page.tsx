@@ -42,7 +42,7 @@ export default async function Dashboard() {
 
       {appliances.length === 0 && (
         <Card className="mb-6 p-6">
-          <h2 className="font-semibold text-slate-900">Welcome to HomeCare</h2>
+          <h2 className="font-semibold text-slate-900">Welcome to Repair Tracker</h2>
           <p className="mt-1 text-sm text-slate-600">Start by adding the appliances in your home. Each one gets a maintenance schedule, a repair history and parts lookup.</p>
           <ButtonLink href="/appliances/new" className="mt-4"><Icon name="plus" className="size-4" />Add your first appliance</ButtonLink>
         </Card>

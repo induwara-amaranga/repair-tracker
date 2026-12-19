@@ -12,8 +12,8 @@ export default function LoginPage() {
     <div className="grid min-h-screen place-items-center bg-gradient-to-b from-brand-50 to-slate-50 px-4">
       <div className="w-full max-w-sm">
         <Link href="/" className="mx-auto mb-8 flex w-fit items-center gap-2 font-semibold text-slate-900">
-          <span className="grid size-9 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="home" /></span>
-          HomeCare
+          <span className="grid size-9 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="wrench" /></span>
+          Repair Tracker
         </Link>
         <Card className="p-6">
           <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-slate-50" />}>

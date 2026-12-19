@@ -76,7 +76,7 @@ export function NewApplianceForm({ models, rooms }: { models: Model[]; rooms: st
               onChange={(e) => setPhotoNames([...(e.target.files ?? [])].map((f) => f.name))} />
           </label>
         </div>
-        <div className="sm:col-span-2"><Notice tone="blue" icon="sparkles">After saving, HomeCare can suggest a maintenance schedule for this model. You choose which tasks to keep.</Notice></div>
+        <div className="sm:col-span-2"><Notice tone="blue" icon="sparkles">After saving, Repair Tracker can suggest a maintenance schedule for this model. You choose which tasks to keep.</Notice></div>
         <div className="flex justify-end gap-2 sm:col-span-2">
           <Button type="button" variant="secondary" onClick={() => router.back()}>Cancel</Button>
           <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save appliance"}</Button>

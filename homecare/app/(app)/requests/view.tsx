@@ -64,7 +64,7 @@ export function RequestsView({ items, district }: { items: PartRequest[]; distri
                     <div className="flex items-center gap-3">
                       {resp.priceLkr != null && <span className="text-sm font-semibold tabular-nums">{lkr(resp.priceLkr)}</span>}
                       {resp.whatsapp && (
-                        <a href={waLink(resp.whatsapp, `Hi, about my HomeCare request: ${r.description}`)} target="_blank" rel="noreferrer"
+                        <a href={waLink(resp.whatsapp, `Hi, about my Repair Tracker request: ${r.description}`)} target="_blank" rel="noreferrer"
                           className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-700"><Icon name="chat" className="size-3.5" />Reply</a>
                       )}
                     </div>

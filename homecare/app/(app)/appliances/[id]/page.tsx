@@ -39,7 +39,7 @@ export default async function ApplianceDetail({ params, searchParams }: { params
         </>} />
 
       {isNew && (
-        <div className="mb-6"><Notice tone="blue" icon="check">Appliance saved. Add a maintenance schedule below so HomeCare can remind you.</Notice></div>
+        <div className="mb-6"><Notice tone="blue" icon="check">Appliance saved. Add a maintenance schedule below so Repair Tracker can remind you.</Notice></div>
       )}
       {ratio > 0.5 && (
         <div className="mb-6">
@@ -99,7 +99,7 @@ export default async function ApplianceDetail({ params, searchParams }: { params
           </Card>
 
           <Card>
-            <CardHeader title="Known parts" description={model ? "From the HomeCare catalogue" : undefined} />
+            <CardHeader title="Known parts" description={model ? "From the Repair Tracker catalogue" : undefined} />
             {model && model.componentIds.length ? (
               <ul className="divide-y divide-slate-100">
                 {model.componentIds.map((cid) => {

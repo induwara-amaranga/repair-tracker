@@ -35,7 +35,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ id: 
         back={{ href: "/parts", label: "Find parts" }} action={<SafetyBadge level={cat.safetyLevel} />} />
 
       {cat.safetyLevel === "technician" && (
-        <div className="mb-6"><Notice tone="red">Use a qualified technician for this part. HomeCare doesn&apos;t show do-it-yourself steps for it.</Notice></div>
+        <div className="mb-6"><Notice tone="red">Use a qualified technician for this part. Repair Tracker doesn&apos;t show do-it-yourself steps for it.</Notice></div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -56,7 +56,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ id: 
                     </div>
                     <StockBadge status={l.stockStatus} updatedAt={l.updatedAt} />
                     <p className="w-24 text-right font-semibold tabular-nums text-slate-900">{l.priceLkr ? lkr(l.priceLkr) : "—"}</p>
-                    <a href={waLink(s.whatsapp, `Hi, do you have ${part.name}${part.partNumber ? ` (${part.partNumber})` : ""} in stock? (via HomeCare)`)}
+                    <a href={waLink(s.whatsapp, `Hi, do you have ${part.name}${part.partNumber ? ` (${part.partNumber})` : ""} in stock? (via Repair Tracker)`)}
                       target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700">
                       <Icon name="chat" className="size-4" />WhatsApp
                     </a>
