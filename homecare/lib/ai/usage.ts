@@ -3,10 +3,12 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { AI_LIMITS } from "./client";
 
+export type AiFeature = "schedule" | "troubleshoot" | "task_guide";
+
 // Claude Haiku 5.5, USD per token (prompts ≤ 100K tokens). Cache reads ≈ 0.1× input; writes 1.25× (5 min) or 2× (1 h).
 const PRICE = { input: 0.1e-6, output: 0.5e-6, cacheRead: 0.01e-6, write5m: 0.125e-6, write1h: 0.2e-6 };
 
-export async function recordUsage(userId: string, feature: "schedule" | "troubleshoot", u: Anthropic.Usage) {
+export async function recordUsage(userId: string, feature: AiFeature, u: Anthropic.Usage) {
   const cacheRead = u.cache_read_input_tokens ?? 0;
   const cacheWrite = u.cache_creation_input_tokens ?? 0;
   const write1h = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
@@ -21,7 +23,7 @@ export async function recordUsage(userId: string, feature: "schedule" | "trouble
 }
 
 /** Returns a reason string if this user may not call the AI now, else null. */
-export async function aiBlockedReason(userId: string, feature: "schedule" | "troubleshoot", opts: { newChat?: boolean } = {}) {
+export async function aiBlockedReason(userId: string, feature: AiFeature, opts: { newChat?: boolean } = {}) {
   const db = supabaseAdmin();
 
   const { data: spent } = await db.rpc("ai_cost_today");
@@ -40,7 +42,7 @@ export async function aiBlockedReason(userId: string, feature: "schedule" | "tro
 
   const { count } = await db.from("ai_usage").select("*", { count: "exact", head: true })
     .eq("user_id", userId).eq("feature", feature).gte("created_at", sinceIso);
-  const limit = feature === "schedule" ? AI_LIMITS.schedulePerDay : AI_LIMITS.messagesPerDay;
+  const limit = { schedule: AI_LIMITS.schedulePerDay, troubleshoot: AI_LIMITS.messagesPerDay, task_guide: AI_LIMITS.taskGuidesPerDay }[feature];
   return (count ?? 0) >= limit ? `You've reached today's limit of ${limit} AI requests. It resets tomorrow.` : null;
 }
 

@@ -29,8 +29,9 @@ export function ageYears(iso: string) {
 }
 
 export function addDays(iso: string, days: number) {
-  const d = new Date(iso + "T00:00:00");
-  d.setDate(d.getDate() + days);
+  // UTC throughout: local midnight + toISOString() lands on the previous day east of UTC (Sri Lanka is +5:30)
+  const d = new Date(iso.slice(0, 10) + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 

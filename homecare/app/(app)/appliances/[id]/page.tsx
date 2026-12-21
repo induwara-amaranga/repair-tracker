@@ -5,6 +5,7 @@ import { SafetyBadge } from "@/components/domain";
 import { Icon } from "@/components/icons";
 import { MaintenanceList } from "@/components/maintenance-list";
 import { ScheduleSuggestions } from "@/components/schedule-suggestions";
+import { AddTaskButton } from "@/components/add-task";
 import { getAppliance, getCatalogue, getHomeData } from "@/lib/data";
 import { categoryLabel } from "@/lib/categories";
 import { ageYears, formatDate, lkr, todayIso } from "@/lib/format";
@@ -52,8 +53,9 @@ export default async function ApplianceDetail({ params, searchParams }: { params
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <CardHeader title="Maintenance" description={`${myTasks.length} recurring task${myTasks.length === 1 ? "" : "s"}`} />
-            {myTasks.length ? <MaintenanceList initial={myTasks} showAppliance={false} /> : <EmptyState icon="calendar" title="No tasks yet">Use the suggestions below to create a schedule.</EmptyState>}
+            <CardHeader title="Maintenance" description={`${myTasks.length} scheduled task${myTasks.length === 1 ? "" : "s"}`}
+              action={<AddTaskButton applianceId={a.id} />} />
+            {myTasks.length ? <MaintenanceList initial={myTasks} showAppliance={false} /> : <EmptyState icon="calendar" title="No tasks yet">Add a task, or use the suggestions below to create a schedule.</EmptyState>}
           </Card>
 
           <ScheduleSuggestions applianceId={a.id} />

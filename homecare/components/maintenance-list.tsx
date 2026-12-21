@@ -6,11 +6,13 @@ import { DueBadge } from "./domain";
 import { Icon } from "./icons";
 import { addDays, formatDate, todayIso } from "@/lib/format";
 import { completeTask, deleteTask } from "@/lib/actions/home";
+import { TaskGuidePanel } from "./task-guide";
 import type { MaintenanceTask } from "@/lib/types";
 
 type Row = MaintenanceTask & { applianceName?: string };
 
-function everyLabel(days: number) {
+function everyLabel(days: number | null) {
+  if (!days) return "One-off";
   if (days % 365 === 0) return `Every ${days / 365} year${days > 365 ? "s" : ""}`;
   if (days % 30 === 0) return days === 30 ? "Monthly" : `Every ${days / 30} months`;
   if (days % 7 === 0) return days === 7 ? "Weekly" : `Every ${days / 7} weeks`;
@@ -26,6 +28,7 @@ export function MaintenanceList({ initial, showAppliance = true }: { initial: Ro
   const [cost, setCost] = useState("");
   const [notes, setNotes] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
+  const [openGuide, setOpenGuide] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -43,9 +46,14 @@ export function MaintenanceList({ initial, showAppliance = true }: { initial: Ro
     start(async () => {
       const res = await completeTask({ taskId: task.id, doneOn, costLkr: Number(cost || 0), notes: notes.trim() || undefined });
       if (res.error) return setError(res.error);
-      const next = res.nextDueOn ?? addDays(doneOn, task.intervalDays);
-      setRows((r) => sortRows(r.map((x) => (x.id === task.id ? { ...x, nextDueOn: next } : x))));
-      setFlash(`"${task.title}" done. Next due ${formatDate(next)}.`);
+      const next = res.nextDueOn;
+      if (next) {
+        setRows((r) => sortRows(r.map((x) => (x.id === task.id ? { ...x, nextDueOn: next } : x))));
+        setFlash(`"${task.title}" done. Next due ${formatDate(next)}.`);
+      } else {
+        setRows((r) => r.filter((x) => x.id !== task.id)); // one-off: closed
+        setFlash(`"${task.title}" done.`);
+      }
       setDoing(null);
       setCost("");
       setNotes("");
@@ -61,7 +69,7 @@ export function MaintenanceList({ initial, showAppliance = true }: { initial: Ro
     });
   }
 
-  if (!rows.length) return <p className="px-5 py-8 text-center text-sm text-slate-500">No recurring tasks yet. Open an appliance to add a schedule.</p>;
+  if (!rows.length) return <p className="px-5 py-8 text-center text-sm text-slate-500">No tasks yet. Add one, or open an appliance to get a suggested schedule.</p>;
 
   return (
     <>
@@ -76,12 +84,21 @@ export function MaintenanceList({ initial, showAppliance = true }: { initial: Ro
               </p>
             </div>
             <DueBadge date={t.nextDueOn} />
+            <Button variant="secondary" className="py-1.5" aria-expanded={openGuide === t.id}
+              onClick={() => setOpenGuide((g) => (g === t.id ? null : t.id))}>
+              <Icon name="wrench" className="size-4" />{openGuide === t.id ? "Hide" : "What you'll need"}
+            </Button>
             <Button variant="secondary" className="py-1.5" onClick={() => { setDoing(t); setDoneOn(todayIso()); setError(null); }}>
               <Icon name="check" className="size-4" />Mark done
             </Button>
             <button onClick={() => remove(t)} disabled={pending} className="rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-slate-600" aria-label={`Remove ${t.title}`} title="Remove task">
               <Icon name="x" className="size-4" />
             </button>
+            {openGuide === t.id && (
+              <div className="basis-full rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                <TaskGuidePanel taskId={t.id} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -98,7 +115,9 @@ export function MaintenanceList({ initial, showAppliance = true }: { initial: Ro
               <Field label="Cost (LKR)" hint="Leave empty if free"><Input type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" /></Field>
               <div className="sm:col-span-2"><Field label="Notes (optional)"><Input value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Filters were very dusty" /></Field></div>
             </div>
-            <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Next due: <span className="font-medium text-slate-900">{doneOn ? formatDate(addDays(doneOn, doing.intervalDays)) : "—"}</span></p>
+            <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{doing.intervalDays
+              ? <>Next due: <span className="font-medium text-slate-900">{doneOn ? formatDate(addDays(doneOn, doing.intervalDays)) : "—"}</span></>
+              : "One-off task: it will be removed from your list."}</p>
             <div className="mt-6 flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setDoing(null)} disabled={pending}>Cancel</Button>
               <Button onClick={complete} disabled={pending || !doneOn}>{pending ? "Saving…" : "Save"}</Button>

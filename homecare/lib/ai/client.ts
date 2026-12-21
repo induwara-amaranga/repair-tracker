@@ -16,6 +16,7 @@ export function anthropic() {
 // Per-user caps make the worst-case bill predictable (guide 10.9.4)
 export const AI_LIMITS = {
   schedulePerDay: 20,
+  taskGuidesPerDay: 30, // only new guides count: cached ones are free
   chatsPerDay: 5,
   messagesPerConversation: 10,
   messagesPerDay: 40,

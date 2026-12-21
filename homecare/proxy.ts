@@ -30,7 +30,8 @@ export async function proxy(request: NextRequest) {
     url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
-  if (signedIn && path === "/login") {
+  // Signed-in users skip the landing page and sign-in form
+  if (signedIn && (path === "/" || path === "/login")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";

@@ -32,7 +32,7 @@ export interface MaintenanceTask {
   id: string;
   applianceId: string;
   title: string;
-  intervalDays: number;
+  intervalDays: number | null; // null = one-off task
   nextDueOn: string;
   assignedTo: string | null;
 }

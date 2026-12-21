@@ -110,7 +110,33 @@ export async function completeTask(input: z.input<typeof CompleteInput>): Promis
   }); // trigger rolls next_due_on forward
   if (error) return { error: dbError(error) };
   revalidatePath("/", "layout");
-  return { ok: "Saved", nextDueOn: addDays(v.doneOn, task.interval_days) };
+  // One-off tasks are closed by the trigger: no next due date
+  return { ok: "Saved", nextDueOn: task.interval_days ? addDays(v.doneOn, task.interval_days) : undefined };
+}
+
+const NewTaskInput = z.object({
+  applianceId: z.string().uuid("Pick an appliance"),
+  title: z.string().trim().min(2, "Describe the task").max(120),
+  dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  intervalDays: z.number().int().min(1, "Repeat every 1 day or more").max(1095, "Repeat at most every 3 years").nullable(),
+});
+
+/** A task the user schedules by hand: one-off (intervalDays null) or repeating. */
+export async function addTask(input: z.input<typeof NewTaskInput>): Promise<ActionState> {
+  const parsed = NewTaskInput.safeParse(input);
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const v = parsed.data;
+  if (v.dueOn < addDays(todayIso(), -365)) return { error: "Pick a date within the last year or in the future." };
+  const { db } = await getSession();
+  // RLS: returns nothing unless the user is a member of this appliance's home
+  const { data: a } = await db.from("appliances").select("home_id").eq("id", v.applianceId).single();
+  if (!a) return { error: "Appliance not found." };
+  const { error } = await db.from("maintenance_tasks").insert({
+    home_id: a.home_id, appliance_id: v.applianceId, title: v.title, interval_days: v.intervalDays, next_due_on: v.dueOn,
+  });
+  if (error) return { error: dbError(error) };
+  revalidatePath("/", "layout");
+  return { ok: "Task scheduled" };
 }
 
 const TasksInput = z.object({
