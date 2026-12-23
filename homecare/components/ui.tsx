@@ -89,6 +89,9 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 export function Select({ className, ...props }: ComponentProps<"select">) {
   return <select className={cn(field, width(className), "pr-8", className)} {...props} />;
 }
+export function Options({ items }: { items: { value: string; label: string }[] }) {
+  return items.map((o) => <option key={o.value} value={o.value}>{o.label}</option>);
+}
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cn(field, width(className), "min-h-24", className)} {...props} />;
 }
@@ -111,7 +114,7 @@ export function StatTile({ label, value, sub, icon, tone = "slate" }: { label: s
         <p className="text-sm font-medium text-slate-500">{label}</p>
         <span className={cn("rounded-lg p-2", iconTone)}><Icon name={icon} className="size-4" /></span>
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">{value}</p>
+      <p className={cn("mt-3 font-semibold tracking-tight text-slate-900 tabular-nums wrap-anywhere", value.length > 10 ? "text-lg sm:text-2xl" : "text-2xl")}>{value}</p>
       {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
     </Card>
   );

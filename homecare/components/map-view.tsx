@@ -23,12 +23,14 @@ const youIcon = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-export default function MapView({ center, pins, activeId, className = "h-96" }: { center: [number, number]; pins: MapPin[]; activeId?: string; className?: string }) {
+export default function MapView({ center, you, zoom = 13, pins, activeId, className = "h-96" }: {
+  center: [number, number]; you?: [number, number] | null; zoom?: number; pins: MapPin[]; activeId?: string; className?: string;
+}) {
   return (
-    <MapContainer center={center} zoom={13} scrollWheelZoom={false} className={`w-full rounded-xl ${className}`}>
+    <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} className={`w-full rounded-xl ${className}`}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      <Marker position={center} icon={youIcon}><Popup>You are here</Popup></Marker>
+      {you && <Marker position={you} icon={youIcon}><Popup>You are here</Popup></Marker>}
       {pins.map((p) => (
         <Marker key={p.id} position={[p.lat, p.lng]} icon={pin(p.id === activeId)}>
           <Popup>

@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { noIndex } from "@/lib/seo";
 import { UserCard, UserCardSkeleton } from "@/components/user-card";
+
+export const metadata: Metadata = { robots: noIndex }; // private pages; /ai overrides this
 
 // Every page in here reads the signed-in user's data, so pages stream in behind one boundary.
 export default function AppLayout({ children }: { children: React.ReactNode }) {

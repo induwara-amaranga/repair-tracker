@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Card } from "@/components/ui";
 import { Icon } from "@/components/icons";
+import { noIndex } from "@/lib/seo";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: noIndex };
 
 export default function LoginPage() {
   return (
@@ -20,7 +21,7 @@ export default function LoginPage() {
             <LoginForm />
           </Suspense>
         </Card>
-        <p className="mt-6 text-center text-xs text-slate-500">By continuing you agree to the Terms and Privacy Policy.</p>
+        <p className="mt-6 text-center text-xs text-slate-500">By continuing you agree to the <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
       </div>
     </div>
   );

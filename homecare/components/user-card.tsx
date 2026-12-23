@@ -1,9 +1,18 @@
 import Link from "next/link";
 import { Icon } from "./icons";
-import { getSession } from "@/lib/data";
+import { getSession, getUser } from "@/lib/data";
+import { ButtonLink } from "./ui";
 
-/** Signed-in user's card in the sidebar. Streams in (it reads the session cookie). */
+/** Signed-in user's card in the sidebar, or a sign-in button. Streams in (it reads the session cookie). */
 export async function UserCard() {
+  if (!(await getUser())) {
+    return (
+      <div className="rounded-lg border border-slate-200 p-3">
+        <p className="text-xs text-slate-500">Sign in to save your results and get reminders.</p>
+        <ButtonLink href="/login?next=/ai" className="mt-2 w-full">Sign in</ButtonLink>
+      </div>
+    );
+  }
   const { displayName, home, profile } = await getSession();
   const initials = displayName.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   return (

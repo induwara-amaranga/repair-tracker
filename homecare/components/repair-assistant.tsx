@@ -5,8 +5,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui";
 import { Icon } from "./icons";
+import { ProWaitlist } from "./pro-waitlist";
 import { cn } from "@/lib/format";
 import { rateAnswer } from "@/lib/actions/ai";
+import type { GuestAppliance } from "@/lib/guest";
 
 export type Turn = { role: "user" | "assistant"; text: string; id?: number; feedback?: number | null };
 
@@ -21,19 +23,23 @@ const starters: Record<string, string[]> = {
 };
 const generic = ["It won't turn on", "It's making a strange noise", "It stopped working suddenly", "It trips the breaker"];
 
-export function RepairAssistant({ applianceId, applianceName, category, className, initial = [], initialConversationId = null, chatsLeft: initialLeft, enabled = true }: {
-  applianceId: string; applianceName: string; category: string; className?: string;
+export function RepairAssistant({ applianceId, applianceName, category, className, initial = [], initialConversationId = null, chatsLeft: initialLeft, enabled = true, guest, onGuestSave }: {
+  applianceId?: string; applianceName: string; category: string; className?: string;
   initial?: Turn[]; initialConversationId?: string | null; chatsLeft?: number; enabled?: boolean;
+  /** Not signed in: the chat stays in this page unless they sign in to save it. */
+  guest?: GuestAppliance; onGuestSave?: (token: string, title: string) => void;
 }) {
   const [turns, setTurns] = useState<Turn[]>(initial);
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
+  const [guestToken, setGuestToken] = useState<string | null>(null);
+  const [limitHit, setLimitHit] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [chatsLeft, setChatsLeft] = useState(initialLeft);
   const endRef = useRef<HTMLDivElement>(null);
   const prompts = starters[category] ?? generic;
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, limitHit]);
 
   const updateLast = (f: (t: Turn) => Turn) => setTurns((t) => t.map((x, j) => (j === t.length - 1 ? f(x) : x)));
 
@@ -48,10 +54,11 @@ export function RepairAssistant({ applianceId, applianceName, category, classNam
       const res = await fetch("/api/ai/troubleshoot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ applianceId, conversationId, message }),
+        body: JSON.stringify(guest ? { guest, token: guestToken, message } : { applianceId, conversationId, message }),
       });
       if (!res.ok || !res.body) {
         const msg = await res.text();
+        setLimitHit(res.headers.has("X-Ai-Limit"));
         updateLast((x) => ({ ...x, text: msg || "Sorry, the assistant is unavailable right now." }));
         return;
       }
@@ -70,8 +77,9 @@ export function RepairAssistant({ applianceId, applianceName, category, classNam
       const meta = raw.split(SEP)[1];
       if (meta) {
         try {
-          const { messageId } = JSON.parse(meta);
-          updateLast((x) => ({ ...x, id: messageId }));
+          const { messageId, guestToken: token } = JSON.parse(meta);
+          if (token) setGuestToken(token);
+          else updateLast((x) => ({ ...x, id: messageId }));
         } catch { /* ignore */ }
       }
     } catch {
@@ -91,6 +99,7 @@ export function RepairAssistant({ applianceId, applianceName, category, classNam
   function newChat() {
     setTurns([]);
     setConversationId(null);
+    setGuestToken(null);
   }
 
   return (
@@ -107,7 +116,8 @@ export function RepairAssistant({ applianceId, applianceName, category, classNam
             <span className="mx-auto grid size-12 place-items-center rounded-full bg-violet-50 text-violet-700"><Icon name="sparkles" /></span>
             <h2 className="mt-3 font-semibold text-slate-900">What&apos;s wrong with the {applianceName.toLowerCase()}?</h2>
             <p className="mt-1 text-sm text-slate-500">
-              {enabled ? "The assistant knows this appliance's model, age and repair history." : "The AI assistant isn't switched on yet. Check back soon."}
+              {!enabled ? "The AI assistant isn't switched on yet. Check back soon."
+                : guest ? "Describe the problem, or pick one below." : "The assistant knows this appliance's model, age and repair history."}
             </p>
             {enabled && (
               <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -135,8 +145,16 @@ export function RepairAssistant({ applianceId, applianceName, category, classNam
             </div>
           </div>
         ))}
+        {limitHit && <ProWaitlist source="troubleshoot" signedIn={!guest} />}
         <div ref={endRef} />
       </div>
+
+      {guest && guestToken && !busy && (
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-brand-50 px-4 py-2 text-sm text-brand-800">
+          This chat isn&apos;t saved.
+          <Button variant="secondary" className="py-1.5" onClick={() => onGuestSave?.(guestToken, turns[0].text.slice(0, 80))}>Save chat</Button>
+        </div>
+      )}
 
       <form className="border-t border-slate-200 p-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <div className="flex gap-2">
@@ -146,7 +164,7 @@ export function RepairAssistant({ applianceId, applianceName, category, classNam
           <Button type="submit" disabled={busy || !enabled || input.trim().length < 2} aria-label="Send"><Icon name="send" className="size-4" /></Button>
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
-          {chatsLeft !== undefined ? `${chatsLeft} of 5 new chats left today · ` : ""}Replies in English, Sinhala or Tamil
+          {chatsLeft !== undefined ? `${chatsLeft} of 5 free chats left today · ` : guest ? "Free, with a daily limit · " : ""}Replies in your language
         </p>
       </form>
     </div>

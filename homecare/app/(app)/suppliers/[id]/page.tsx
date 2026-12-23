@@ -4,12 +4,13 @@ import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { StockBadge, VerifiedBadge } from "@/components/domain";
 import { Icon } from "@/components/icons";
 import { MapViewLazy } from "@/components/map-view-lazy";
-import { getCatalogue, getSuppliers } from "@/lib/data";
-import { directionsLink, lkr, waLink } from "@/lib/format";
+import { getCatalogue, getSession, getSuppliers } from "@/lib/data";
+import { directionsLink, money, todayIso, waLink } from "@/lib/format";
 
 export default async function SupplierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ suppliers, listings }, { components }] = await Promise.all([getSuppliers(), getCatalogue()]);
+  const [{ home }, { suppliers, listings }, { components }] = await Promise.all([getSession(), getSuppliers(), getCatalogue()]);
+  const today = todayIso(home.timeZone);
   const s = suppliers.find((x) => x.id === id);
   if (!s) notFound();
   const mine = listings.filter((l) => l.supplierId === s.id);
@@ -38,8 +39,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
                     {c ? <Link href={`/parts/components/${c.id}`} className="font-medium text-slate-900 hover:underline">{c.name}</Link> : <p className="font-medium text-slate-900">{l.freeText}</p>}
                     {c?.partNumber && <p className="font-mono text-xs text-slate-500">{c.partNumber}</p>}
                   </div>
-                  <StockBadge status={l.stockStatus} updatedAt={l.updatedAt} />
-                  <p className="w-24 text-right font-semibold tabular-nums text-slate-900">{l.priceLkr ? lkr(l.priceLkr) : "—"}</p>
+                  <StockBadge status={l.stockStatus} updatedAt={l.updatedAt} today={today} />
+                  <p className="min-w-24 text-right font-semibold tabular-nums text-slate-900">{l.price !== null ? money(l.price, s.currency) : "—"}</p>
                 </li>
               );
             })}

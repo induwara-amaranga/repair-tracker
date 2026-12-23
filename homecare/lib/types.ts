@@ -9,7 +9,11 @@ export interface Home {
   id: string;
   name: string;
   city: string;
-  district: string;
+  district: string; // state, region or district (free text)
+  country: string | null; // ISO code
+  currency: string; // ISO code; every amount in the home is in this currency
+  timeZone: string;
+  location: [number, number] | null; // rounded to about 1 km
 }
 
 export interface Appliance {
@@ -21,7 +25,7 @@ export interface Appliance {
   modelNumber: string;
   nickname: string;
   purchaseDate: string | null; // ISO date
-  purchasePriceLkr: number | null;
+  purchasePrice: number | null;
   warrantyUntil: string | null;
   applianceModelId: string | null;
   serialNumber: string | null;
@@ -41,7 +45,7 @@ export interface MaintenanceLog {
   id: string;
   taskId: string;
   doneOn: string;
-  costLkr: number;
+  cost: number;
   notes?: string;
 }
 
@@ -54,8 +58,8 @@ export interface Repair {
   repairedBy: "self" | "technician" | "service_center" | "other";
   technicianName: string | null;
   supplierId: string | null;
-  partsCostLkr: number;
-  labourCostLkr: number;
+  partsCost: number;
+  labourCost: number;
   repairedOn: string;
   warrantyUntil: string | null;
   outcome: "fixed" | "partially_fixed" | "not_fixed";
@@ -100,9 +104,11 @@ export interface Supplier {
   name: string;
   types: string[];
   phone: string;
-  whatsapp: string; // 94XXXXXXXXX
+  whatsapp: string; // digits with country code
   address: string;
   district: string;
+  country: string | null;
+  currency: string; // its prices are in this currency
   lat: number;
   lng: number;
   openingHours: string;
@@ -114,7 +120,7 @@ export interface SupplierListing {
   supplierId: string;
   componentId: string | null;
   freeText: string | null;
-  priceLkr: number | null;
+  price: number | null;
   stockStatus: StockStatus;
   updatedAt: string;
 }
@@ -122,8 +128,8 @@ export interface SupplierListing {
 export interface PartRequest {
   id: string;
   description: string;
-  district: string;
+  area: string;
   status: "open" | "found" | "closed";
   createdAt: string;
-  responses: { supplierId: string; supplierName: string; whatsapp: string; priceLkr: number | null; message: string }[];
+  responses: { supplierId: string; supplierName: string; phone: string; whatsapp: string; price: number | null; currency: string; message: string }[];
 }

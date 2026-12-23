@@ -22,13 +22,13 @@ const slides: { art: HeroArtName; name: string; title: string; text: string; lin
     art: "save", name: "Save money on repairs",
     title: "Stop spending money on repairs you could handle yourself.",
     text: "See likely causes and safe checks first, so you know which jobs are simple and which need a technician.",
-    link: { href: "/ai", label: "Get repair help" },
+    link: { href: "/ai?tab=repair", label: "Get free AI help" },
   },
   {
     art: "maintenance", name: "Maintenance reminders",
     title: "Your home needs maintenance. Remembering it all shouldn’t be your job.",
     text: "Add your appliances, get a suggested schedule, and see what is due before it becomes a repair.",
-    link: { href: "/maintenance", label: "Plan maintenance" },
+    link: { href: "/ai?tab=schedule", label: "Get a free AI schedule" },
   },
   {
     art: "costs", name: "Track repair costs",
@@ -40,7 +40,7 @@ const slides: { art: HeroArtName; name: string; title: string; text: string; lin
     art: "diagnose", name: "Understand the problem",
     title: "Understand the problem before paying for a repair visit.",
     text: "Describe what is happening and get possible causes, safe checks, and advice on when to call a professional.",
-    link: { href: "/ai", label: "Describe a problem" },
+    link: { href: "/ai?tab=repair", label: "Try the free AI" },
   },
   {
     art: "everything", name: "Everything in one place",

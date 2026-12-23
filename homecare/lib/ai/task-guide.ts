@@ -25,7 +25,7 @@ const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const cap = <T,>(xs: T[]) => xs.slice(0, 8);
 
 /** Returns a guide, or an error message the user can read. */
-export async function generateTaskGuide(userId: string, t: TaskIn): Promise<{ guide: TaskGuide } | { error: string }> {
+export async function generateTaskGuide(userId: string, t: TaskIn): Promise<{ guide: TaskGuide } | { error: string; limit?: boolean }> {
   const db = supabaseAdmin();
   const key = [t.category, norm(t.brand ?? ""), norm(t.model_number ?? ""), t.title.toLowerCase().replace(/\s+/g, " ").trim()].join("|");
 
@@ -37,7 +37,7 @@ export async function generateTaskGuide(userId: string, t: TaskIn): Promise<{ gu
 
   if (!aiConfigured()) return { error: "The AI assistant isn't switched on yet, so this checklist can't be prepared." };
   const blocked = await aiBlockedReason(userId, "task_guide");
-  if (blocked) return { error: blocked };
+  if (blocked) return { error: blocked.reason, limit: blocked.limit };
 
   try {
     const response = await anthropic().messages.parse({

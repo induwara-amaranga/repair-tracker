@@ -14,7 +14,9 @@ export const str = (fd: FormData, key: string) => {
 };
 
 export const optDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date").optional();
-export const optMoney = z.coerce.number().min(0, "Amounts can't be negative").max(100_000_000).optional();
+/** The database stores amounts up to 10 digits before the decimal point (some currencies need them all). */
+export const amount = z.number().min(0, "Amounts can't be negative").max(9_999_999_999, "That amount is too large");
+export const optMoney = z.coerce.number().pipe(amount).optional();
 
 export function firstError(e: z.ZodError) {
   return e.issues[0]?.message ?? "Please check the form.";

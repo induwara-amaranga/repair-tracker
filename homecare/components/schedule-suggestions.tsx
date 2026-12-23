@@ -6,24 +6,31 @@ import { useRouter } from "next/navigation";
 import { Badge, Button, Card, CardHeader, Input, Notice } from "./ui";
 import { AiLabel } from "./domain";
 import { Icon } from "./icons";
-import { suggestSchedule } from "@/lib/actions/ai";
+import { ProWaitlist } from "./pro-waitlist";
+import { suggestGuestSchedule, suggestSchedule } from "@/lib/actions/ai";
+import type { GuestAppliance } from "@/lib/guest";
 import { addTasks } from "@/lib/actions/home";
 
 type Row = { title: string; intervalDays: number; instructions: string; performedBy: "owner" | "technician"; safetyNote: string | null; reason: string; keep: boolean };
 
-export function ScheduleSuggestions({ applianceId }: { applianceId: string }) {
+type Props =
+  | { applianceId: string; guest?: undefined; onGuestSave?: undefined }
+  | { applianceId?: undefined; guest: GuestAppliance; onGuestSave: (tasks: { title: string; intervalDays: number }[]) => void }; // not signed in
+
+export function ScheduleSuggestions({ applianceId, guest, onGuestSave }: Props) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "loading" | "ready" | "saved">("idle");
   const [rows, setRows] = useState<Row[]>([]);
   const [source, setSource] = useState<"cache" | "ai" | "templates">("ai");
   const [note, setNote] = useState<string | undefined>();
+  const [limitHit, setLimitHit] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
   async function suggest() {
     setState("loading");
     setError(null);
-    const res = await suggestSchedule(applianceId);
+    const res = guest ? await suggestGuestSchedule(guest) : await suggestSchedule(applianceId);
     if ("error" in res) {
       setError(res.error);
       setState("idle");
@@ -31,6 +38,7 @@ export function ScheduleSuggestions({ applianceId }: { applianceId: string }) {
     }
     setSource(res.source);
     setNote(res.note);
+    setLimitHit(!!res.limit);
     setRows(res.tasks.map((t) => ({
       title: t.title, intervalDays: t.interval_days, instructions: t.instructions, performedBy: t.performed_by,
       safetyNote: t.safety_note, reason: t.reason, keep: t.performed_by === "owner" || res.tasks.length <= 4,
@@ -40,6 +48,13 @@ export function ScheduleSuggestions({ applianceId }: { applianceId: string }) {
 
   function save() {
     const kept = rows.filter((r) => r.keep);
+    if (guest) {
+      // Checked now: it can't be corrected after signing in
+      if (kept.some((r) => !Number.isInteger(r.intervalDays) || r.intervalDays < 7 || r.intervalDays > 1095))
+        return setError("Each task must repeat every 7 to 1095 days.");
+      setError(null);
+      return onGuestSave(kept.map((r) => ({ title: r.title, intervalDays: r.intervalDays })));
+    }
     startSaving(async () => {
       const res = await addTasks({ applianceId, tasks: kept.map((r) => ({ title: r.title, intervalDays: r.intervalDays })) });
       if (res?.error) setError(res.error);
@@ -58,7 +73,7 @@ export function ScheduleSuggestions({ applianceId }: { applianceId: string }) {
         action={(state === "idle" || state === "saved") && <Button onClick={suggest}><Icon name="sparkles" className="size-4" />Suggest a schedule</Button>} />
       <div className="p-5">
         {error && <div className="mb-4"><Notice tone="red">{error}</Notice></div>}
-        {state === "idle" && <p className="text-sm text-slate-500">Get a maintenance plan for this appliance that suits Sri Lankan conditions (humidity, dust, hard water). Nothing is saved until you choose.</p>}
+        {state === "idle" && <p className="text-sm text-slate-500">Get a free maintenance plan for this appliance. Nothing is saved until you choose.</p>}
         {state === "loading" && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-slate-100" />)}
@@ -75,6 +90,7 @@ export function ScheduleSuggestions({ applianceId }: { applianceId: string }) {
               {source === "cache" && <span className="text-xs text-slate-500">Saved suggestion for this model</span>}
             </div>
             {note && <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">{note}</p>}
+            {limitHit && <div className="mb-4"><ProWaitlist source="schedule" signedIn={!guest} /></div>}
             {!rows.length && <p className="text-sm text-slate-500">No suggestions for this type of appliance yet. Check the manual for its maintenance schedule.</p>}
             <ul className="space-y-3">
               {rows.map((r, i) => (

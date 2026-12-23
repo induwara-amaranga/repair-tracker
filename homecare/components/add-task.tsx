@@ -20,12 +20,12 @@ const REPEATS = [
 
 type ApplianceOption = { id: string; nickname: string };
 
-export function AddTaskButton({ appliances, applianceId }: { appliances?: ApplianceOption[]; applianceId?: string }) {
+export function AddTaskButton({ appliances, applianceId, timeZone }: { appliances?: ApplianceOption[]; applianceId?: string; timeZone: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [appliance, setAppliance] = useState(applianceId ?? "");
   const [title, setTitle] = useState("");
-  const [dueOn, setDueOn] = useState(todayIso);
+  const [dueOn, setDueOn] = useState(() => todayIso(timeZone));
   const [repeat, setRepeat] = useState("once");
   const [customDays, setCustomDays] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function AddTaskButton({ appliances, applianceId }: { appliances?: Applia
   function reset() {
     setAppliance(applianceId ?? "");
     setTitle("");
-    setDueOn(todayIso());
+    setDueOn(todayIso(timeZone));
     setRepeat("once");
     setCustomDays("");
     setError(null);

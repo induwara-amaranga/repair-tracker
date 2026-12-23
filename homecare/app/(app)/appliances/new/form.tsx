@@ -12,7 +12,7 @@ import { createAppliance } from "@/lib/actions/home";
 type Model = { id: string; brand: string; modelNumber: string; category: string };
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-export function NewApplianceForm({ models, rooms }: { models: Model[]; rooms: string[] }) {
+export function NewApplianceForm({ models, rooms, currency, timeZone }: { models: Model[]; rooms: string[]; currency: string; timeZone: string }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(createAppliance, null);
   const [model, setModel] = useState("");
@@ -62,8 +62,8 @@ export function NewApplianceForm({ models, rooms }: { models: Model[]; rooms: st
         </div>
         <Field label="Nickname"><Input name="nickname" placeholder="e.g. Bedroom AC" maxLength={80} /></Field>
         <Field label="Serial number (optional)"><Input name="serial_number" maxLength={80} /></Field>
-        <Field label="Purchase date"><Input name="purchase_date" type="date" max={todayIso()} /></Field>
-        <Field label="Purchase price (LKR)"><Input name="purchase_price_lkr" type="number" min={0} step="any" placeholder="0" /></Field>
+        <Field label="Purchase date"><Input name="purchase_date" type="date" max={todayIso(timeZone)} /></Field>
+        <Field label={`Purchase price (${currency})`}><Input name="purchase_price_lkr" type="number" min={0} step="any" placeholder="0" /></Field>
         <Field label="Warranty until"><Input name="warranty_until" type="date" /></Field>
         <div className="sm:col-span-2"><Field label="Notes (optional)"><Textarea name="notes" maxLength={1000} className="min-h-16" /></Field></div>
         <div className="sm:col-span-2">

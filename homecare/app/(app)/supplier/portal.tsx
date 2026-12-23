@@ -1,31 +1,36 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useActionState, useState, useTransition } from "react";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Notice, Select, StatTile } from "@/components/ui";
+import { startTransition, useActionState, useState, useTransition } from "react";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Notice, Options, Select, StatTile } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { DISTRICTS, shopTypeLabels } from "@/lib/categories";
+import { LocationPickerLazy } from "@/components/location-picker-lazy";
+import { shopTypeLabels } from "@/lib/categories";
 import { cn, formatDate, updatedAgo } from "@/lib/format";
 import { addListing, deleteListing, registerShop, respondToRequest, updateListing } from "@/lib/actions/market";
+import type { Option } from "@/lib/locale";
 import type { StockStatus, SupplierListing } from "@/lib/types";
 
-const LocationPicker = dynamic(() => import("@/components/location-picker"), {
-  ssr: false,
-  loading: () => <div className="h-64 w-full animate-pulse rounded-lg bg-slate-100" />,
-});
-
 // ---------------------------------------------------------------- registration
-export function RegisterShop({ district, centre }: { district: string; centre: [number, number] }) {
+export function RegisterShop({ area, country, currency, mapStart, countries, currencies, countryCurrency }: {
+  area: string; country: string; currency: string; mapStart: [number, number] | null;
+  countries: Option[]; currencies: Option[]; countryCurrency: Record<string, string>;
+}) {
   const [state, action, pending] = useActionState(registerShop, null);
-  const [at, setAt] = useState<[number, number]>(centre);
+  const [at, setAt] = useState<[number, number] | null>(null);
+  const [money, setMoney] = useState(currency);
+
+  // Not <form action>: React would clear the whole form when the server finds a mistake
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  }
 
   return (
     <Card className="max-w-2xl p-6">
       <h2 className="font-semibold text-slate-900">Register your shop</h2>
-      <p className="mt-1 text-sm text-slate-500">Customers see your shop on the map and can WhatsApp you directly. An admin verifies new shops by phone.</p>
-      <form action={action} className="mt-5 grid gap-5 sm:grid-cols-2">
-        {state?.error && <div className="sm:col-span-2"><Notice tone="red">{state.error}</Notice></div>}
-        {state?.ok && <div className="sm:col-span-2"><Notice tone="blue" icon="check">{state.ok}</Notice></div>}
+      <p className="mt-1 text-sm text-slate-500">Customers see your shop on the map and can call or WhatsApp you directly. An admin verifies new shops by phone.</p>
+      <form onSubmit={submit} className="mt-5 grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2"><Field label="Shop name"><Input name="name" required maxLength={100} /></Field></div>
         <div className="sm:col-span-2">
           <span className="mb-1.5 block text-sm font-medium text-slate-700">Shop type</span>
@@ -37,24 +42,26 @@ export function RegisterShop({ district, centre }: { district: string; centre: [
             ))}
           </div>
         </div>
-        <Field label="Phone"><Input name="phone" required placeholder="0812223344" inputMode="tel" /></Field>
-        <Field label="WhatsApp number" hint="With country code, e.g. 94771234567"><Input name="whatsapp" required placeholder="94771234567" inputMode="tel" /></Field>
-        <div className="sm:col-span-2"><Field label="Address"><Input name="address" required maxLength={200} /></Field></div>
-        <Field label="District"><Select name="district" defaultValue={district}>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</Select></Field>
+        <Field label="Phone"><Input name="phone" required maxLength={25} placeholder="+44 20 7946 0123" inputMode="tel" /></Field>
+        <Field label="WhatsApp number (optional)" hint="With the country code"><Input name="whatsapp" maxLength={25} placeholder="+44 7700 900123" inputMode="tel" /></Field>
+        <div className="sm:col-span-2"><Field label="Address"><Input name="address" required minLength={5} maxLength={200} /></Field></div>
+        <Field label="Town or area"><Input name="area" defaultValue={area} required minLength={2} maxLength={120} /></Field>
+        <Field label="Country">
+          <Select name="country" defaultValue={country} required onChange={(e) => setMoney(countryCurrency[e.target.value] ?? money)}>
+            <option value="">Choose…</option><Options items={countries} />
+          </Select>
+        </Field>
+        <Field label="Currency of your prices"><Select name="currency" value={money} onChange={(e) => setMoney(e.target.value)}><Options items={currencies} /></Select></Field>
         <Field label="Opening hours"><Input name="opening_hours" placeholder="Mon–Sat 8:30–18:00" maxLength={100} /></Field>
         <div className="sm:col-span-2">
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700">Location</span>
-            <button type="button" className="text-xs font-medium text-brand-700 hover:underline"
-              onClick={() => navigator.geolocation?.getCurrentPosition((p) => setAt([p.coords.latitude, p.coords.longitude]))}>
-              Use my current location
-            </button>
-          </div>
-          <LocationPicker value={at} onChange={setAt} />
-          <p className="mt-1 text-xs text-slate-500">Tap the map or drag the pin to your shop&apos;s entrance.</p>
-          <input type="hidden" name="lat" value={at[0]} />
-          <input type="hidden" name="lng" value={at[1]} />
+          <span className="mb-1 block text-sm font-medium text-slate-700">Location</span>
+          <LocationPickerLazy value={at} start={mapStart} onChange={setAt} />
+          <p className="mt-1 text-xs text-slate-500">{at ? "Drag the pin to your shop's entrance." : "Tap the map to place the pin. Each tap zooms in."}</p>
+          <input type="hidden" name="lat" value={at?.[0] ?? ""} />
+          <input type="hidden" name="lng" value={at?.[1] ?? ""} />
         </div>
+        {state?.error && <div className="sm:col-span-2"><Notice tone="red">{state.error}</Notice></div>}
+        {state?.ok && <div className="sm:col-span-2"><Notice tone="blue" icon="check">{state.ok}</Notice></div>}
         <div className="flex justify-end sm:col-span-2">
           <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Register shop"}</Button>
         </div>
@@ -65,7 +72,7 @@ export function RegisterShop({ district, centre }: { district: string; centre: [
 
 // ---------------------------------------------------------------- portal
 type Listing = SupplierListing & { name: string; partNumber: string | null };
-type Req = { id: string; description: string; createdAt: string; replies: number; answered: boolean };
+type Req = { id: string; description: string; createdAt: string; replies: number; answered: boolean; area: string; distance: string | null };
 type Comp = { id: string; name: string; partNumber: string | null };
 
 const options: { value: StockStatus; label: string; on: string }[] = [
@@ -74,7 +81,9 @@ const options: { value: StockStatus; label: string; on: string }[] = [
   { value: "out_of_stock", label: "Out", on: "bg-red-600 text-white border-red-600" },
 ];
 
-export function SupplierPortal({ listings, requests, components }: { listings: Listing[]; requests: Req[]; components: Comp[] }) {
+export function SupplierPortal({ listings, requests, components, currency, today }: {
+  listings: Listing[]; requests: Req[]; components: Comp[]; currency: string; today: string;
+}) {
   const [rows, setRows] = useState(listings);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -86,7 +95,7 @@ export function SupplierPortal({ listings, requests, components }: { listings: L
     setRows(listings);
   }
 
-  function patch(id: string, p: { stockStatus?: StockStatus; priceLkr?: number | null }) {
+  function patch(id: string, p: { stockStatus?: StockStatus; price?: number | null }) {
     setRows((r) => r.map((x) => (x.id === id ? { ...x, ...p } : x)));
     start(async () => {
       const res = await updateListing({ id, ...p });
@@ -109,7 +118,7 @@ export function SupplierPortal({ listings, requests, components }: { listings: L
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile label="Listed parts" value={String(rows.length)} icon="store" tone="teal" />
         <StatTile label="In stock" value={String(inStock)} icon="check" />
-        <StatTile label="Requests to answer" value={String(open)} icon="inbox" tone="amber" sub="In your district" />
+        <StatTile label="Requests to answer" value={String(open)} icon="inbox" tone="amber" sub="In your country" />
         <StatTile label="Replies sent" value={String(requests.filter((r) => r.answered).length)} icon="chat" />
       </div>
       {error && <div className="mb-4"><Notice tone="red">{error}</Notice></div>}
@@ -118,14 +127,14 @@ export function SupplierPortal({ listings, requests, components }: { listings: L
         <Card className="lg:col-span-2">
           <CardHeader title="Stock and prices" description="One tap per row. Customers see when you last updated."
             action={<Button variant="secondary" className="py-1.5" onClick={() => setAdding((x) => !x)}><Icon name="plus" className="size-4" />Add part</Button>} />
-          {adding && <AddListing components={components} onDone={() => setAdding(false)} />}
+          {adding && <AddListing currency={currency} components={components} onDone={() => setAdding(false)} />}
           {!rows.length && !adding && <EmptyState icon="store" title="No parts listed yet">Add the parts you usually stock so customers can find you.</EmptyState>}
           <ul className="divide-y divide-slate-100">
             {rows.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-900">{l.name}</p>
-                  <p className="text-xs text-slate-500">{l.partNumber ? `${l.partNumber} · ` : ""}{updatedAgo(l.updatedAt)}</p>
+                  <p className="text-xs text-slate-500">{l.partNumber ? `${l.partNumber} · ` : ""}{updatedAgo(l.updatedAt, today)}</p>
                 </div>
                 <div className="flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="Stock status">
                   {options.map((o) => (
@@ -135,9 +144,9 @@ export function SupplierPortal({ listings, requests, components }: { listings: L
                     </button>
                   ))}
                 </div>
-                <label className="flex items-center gap-1 text-xs text-slate-500">LKR
-                  <Input type="number" min={0} className="w-24 py-1 text-right" defaultValue={l.priceLkr ?? ""}
-                    onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== l.priceLkr) patch(l.id, { priceLkr: v }); }} />
+                <label className="flex items-center gap-1 text-xs text-slate-500">{currency}
+                  <Input type="number" min={0} step="any" className="w-28 py-1 text-right" defaultValue={l.price ?? ""}
+                    onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== l.price) patch(l.id, { price: v }); }} />
                 </label>
                 <button onClick={() => remove(l.id)} className="rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-slate-600" aria-label="Remove listing"><Icon name="x" className="size-4" /></button>
               </li>
@@ -146,10 +155,10 @@ export function SupplierPortal({ listings, requests, components }: { listings: L
         </Card>
 
         <Card className="h-fit">
-          <CardHeader title="Requests in your district" />
+          <CardHeader title="Requests in your country" description="Nearest first" />
           {!requests.length && <p className="px-5 py-6 text-sm text-slate-500">No open requests right now.</p>}
           <ul className="divide-y divide-slate-100">
-            {requests.map((r) => <RequestRow key={r.id} r={r} />)}
+            {requests.map((r) => <RequestRow key={r.id} r={r} currency={currency} />)}
           </ul>
         </Card>
       </div>
@@ -157,7 +166,7 @@ export function SupplierPortal({ listings, requests, components }: { listings: L
   );
 }
 
-function AddListing({ components, onDone }: { components: Comp[]; onDone: () => void }) {
+function AddListing({ components, currency, onDone }: { components: Comp[]; currency: string; onDone: () => void }) {
   const [componentId, setComponentId] = useState("");
   const [freeText, setFreeText] = useState("");
   const [price, setPrice] = useState("");
@@ -167,7 +176,7 @@ function AddListing({ components, onDone }: { components: Comp[]; onDone: () => 
 
   function save() {
     start(async () => {
-      const res = await addListing({ componentId: componentId || null, freeText: freeText.trim() || null, priceLkr: price === "" ? null : Number(price), stockStatus: stock });
+      const res = await addListing({ componentId: componentId || null, freeText: freeText.trim() || null, price: price === "" ? null : Number(price), stockStatus: stock });
       if (res?.error) setError(res.error);
       else onDone();
     });
@@ -183,7 +192,7 @@ function AddListing({ components, onDone }: { components: Comp[]; onDone: () => 
         </Select>
       </Field>
       <Field label="Or describe it"><Input value={freeText} disabled={!!componentId} maxLength={200} onChange={(e) => setFreeText(e.target.value)} placeholder="e.g. Ceiling fan capacitors 2.5–4 µF" /></Field>
-      <Field label="Price (LKR)"><Input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+      <Field label={`Price (${currency})`}><Input type="number" min={0} step="any" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
       <Field label="Stock">
         <Select value={stock} onChange={(e) => setStock(e.target.value as StockStatus)}>
           <option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="call_to_confirm">Call to confirm</option>
@@ -197,7 +206,7 @@ function AddListing({ components, onDone }: { components: Comp[]; onDone: () => 
   );
 }
 
-function RequestRow({ r }: { r: Req }) {
+function RequestRow({ r, currency }: { r: Req; currency: string }) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [message, setMessage] = useState("");
@@ -207,7 +216,7 @@ function RequestRow({ r }: { r: Req }) {
 
   function send() {
     start(async () => {
-      const res = await respondToRequest({ requestId: r.id, priceLkr: price === "" ? null : Number(price), message });
+      const res = await respondToRequest({ requestId: r.id, price: price === "" ? null : Number(price), message });
       if (res?.error) setError(res.error);
       else { setSent(true); setOpen(false); }
     });
@@ -216,7 +225,7 @@ function RequestRow({ r }: { r: Req }) {
   return (
     <li className="px-5 py-4">
       <p className="text-sm font-medium text-slate-900">{r.description}</p>
-      <p className="text-xs text-slate-500">Posted {formatDate(r.createdAt)}</p>
+      <p className="text-xs text-slate-500">{r.area}{r.distance && ` · ${r.distance}`} · posted {formatDate(r.createdAt)}</p>
       <div className="mt-2 flex items-center justify-between">
         <Badge tone="amber">{r.replies} {r.replies === 1 ? "reply" : "replies"}</Badge>
         {sent ? <Badge tone="green">You replied</Badge>
@@ -225,7 +234,7 @@ function RequestRow({ r }: { r: Req }) {
       {open && !sent && (
         <div className="mt-3 space-y-2">
           {error && <Notice tone="red">{error}</Notice>}
-          <Input type="number" min={0} placeholder="Price (LKR, optional)" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <Input type="number" min={0} step="any" placeholder={`Price (${currency}, optional)`} value={price} onChange={(e) => setPrice(e.target.value)} />
           <Input placeholder="e.g. In stock, can deliver" maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} />
           <Button className="w-full py-1.5" onClick={send} disabled={pending || message.trim().length < 2}>{pending ? "Sending…" : "Send reply"}</Button>
         </div>

@@ -6,17 +6,18 @@ import { Icon } from "@/components/icons";
 import { MaintenanceList } from "@/components/maintenance-list";
 import { ScheduleSuggestions } from "@/components/schedule-suggestions";
 import { AddTaskButton } from "@/components/add-task";
-import { getAppliance, getCatalogue, getHomeData } from "@/lib/data";
+import { getAppliance, getCatalogue, getHomeData, getSession } from "@/lib/data";
 import { categoryLabel } from "@/lib/categories";
-import { ageYears, formatDate, lkr, todayIso } from "@/lib/format";
+import { ageYears, formatDate, money, todayIso } from "@/lib/format";
 import { repairCostRatio } from "@/lib/spending";
 
 export default async function ApplianceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   const { id } = await params;
   const a = await getAppliance(id);
   if (!a) notFound();
-  const [{ tasks, repairs }, cat, { new: isNew }] = await Promise.all([getHomeData(), getCatalogue(), searchParams]);
-  const TODAY = todayIso();
+  const [{ home }, { tasks, repairs }, cat, { new: isNew }] = await Promise.all([getSession(), getHomeData(), getCatalogue(), searchParams]);
+  const { currency, timeZone } = home;
+  const TODAY = todayIso(timeZone);
 
   const model = a.applianceModelId ? cat.applianceModels.find((m) => m.id === a.applianceModelId) : undefined;
   const myTasks = tasks.filter((t) => t.applianceId === a.id);
@@ -26,8 +27,8 @@ export default async function ApplianceDetail({ params, searchParams }: { params
   const details: [string, string][] = [
     ["Brand", a.brand || "—"], ["Model number", a.modelNumber || "—"],
     ...(a.serialNumber ? [["Serial number", a.serialNumber] as [string, string]] : []),
-    ["Purchased", a.purchaseDate ? `${formatDate(a.purchaseDate)} (${ageYears(a.purchaseDate)} yrs)` : "—"],
-    ["Purchase price", a.purchasePriceLkr != null ? lkr(a.purchasePriceLkr) : "—"],
+    ["Purchased", a.purchaseDate ? `${formatDate(a.purchaseDate)} (${ageYears(a.purchaseDate, TODAY)} yrs)` : "—"],
+    ["Purchase price", a.purchasePrice != null ? money(a.purchasePrice, currency) : "—"],
   ];
 
   return (
@@ -45,7 +46,7 @@ export default async function ApplianceDetail({ params, searchParams }: { params
       {ratio > 0.5 && (
         <div className="mb-6">
           <Notice tone="amber">
-            <span className="font-medium">Getting expensive:</span> repairs in the last 24 months cost {lkr(cost)}, which is {Math.round(ratio * 100)}% of the purchase price. Compare with the cost of a replacement before the next repair.
+            <span className="font-medium">Getting expensive:</span> repairs in the last 24 months cost {money(cost, currency)}, which is {Math.round(ratio * 100)}% of the purchase price. Compare with the cost of a replacement before the next repair.
           </Notice>
         </div>
       )}
@@ -54,8 +55,8 @@ export default async function ApplianceDetail({ params, searchParams }: { params
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader title="Maintenance" description={`${myTasks.length} scheduled task${myTasks.length === 1 ? "" : "s"}`}
-              action={<AddTaskButton applianceId={a.id} />} />
-            {myTasks.length ? <MaintenanceList initial={myTasks} showAppliance={false} /> : <EmptyState icon="calendar" title="No tasks yet">Add a task, or use the suggestions below to create a schedule.</EmptyState>}
+              action={<AddTaskButton applianceId={a.id} timeZone={timeZone} />} />
+            {myTasks.length ? <MaintenanceList currency={currency} timeZone={timeZone} initial={myTasks} showAppliance={false} /> : <EmptyState icon="calendar" title="No tasks yet">Add a task, or use the suggestions below to create a schedule.</EmptyState>}
           </Card>
 
           <ScheduleSuggestions applianceId={a.id} />
@@ -69,7 +70,7 @@ export default async function ApplianceDetail({ params, searchParams }: { params
                     <span className="absolute left-0 top-1.5 size-2.5 rounded-full bg-brand-500 ring-4 ring-brand-50" />
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-medium text-slate-900">{r.problem}</p>
-                      <span className="text-sm tabular-nums text-slate-700">{lkr(r.partsCostLkr + r.labourCostLkr)}</span>
+                      <span className="text-sm tabular-nums text-slate-700">{money(r.partsCost + r.labourCost, currency)}</span>
                     </div>
                     {r.partDescription && <p className="text-sm text-slate-600">{r.partDescription}</p>}
                     <p className="mt-0.5 text-xs text-slate-500">{formatDate(r.repairedOn)} · {r.repairedBy === "self" ? "Fixed myself" : r.technicianName ?? "Technician"}{r.outcome !== "fixed" ? ` · ${r.outcome === "partially_fixed" ? "partly fixed" : "not fixed"}` : ""}</p>

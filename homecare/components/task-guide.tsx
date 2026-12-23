@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Badge, Button, Notice } from "./ui";
 import { AiLabel } from "./domain";
 import { Icon } from "./icons";
+import { ProWaitlist } from "./pro-waitlist";
 import { getTaskGuide, type TaskGuideResult } from "@/lib/actions/ai";
 
 const WHO = {
@@ -45,6 +46,7 @@ export function TaskGuidePanel({ taskId }: { taskId: string }) {
     );
   }
   if ("error" in res) {
+    if (res.limit) return <div className="space-y-3"><Notice tone="amber">{res.error}</Notice><ProWaitlist source="task_guide" signedIn /></div>;
     return (
       <div className="flex flex-wrap items-center gap-3">
         <Notice tone="amber">{res.error}</Notice>

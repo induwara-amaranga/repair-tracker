@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Badge, ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { getHomeData } from "@/lib/data";
-import { formatDate, lkr, todayIso } from "@/lib/format";
+import { getHomeData, getSession } from "@/lib/data";
+import { formatDate, money, todayIso } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Repairs" };
 
@@ -10,8 +10,8 @@ const who = { self: "Myself", technician: "Technician", service_center: "Service
 const outcome = { fixed: { label: "Fixed", tone: "green" }, partially_fixed: { label: "Partly fixed", tone: "amber" }, not_fixed: { label: "Not fixed", tone: "red" } } as const;
 
 export default async function RepairsPage() {
-  const { repairs, appliances } = await getHomeData();
-  const TODAY = todayIso();
+  const [{ home }, { repairs, appliances }] = await Promise.all([getSession(), getHomeData()]);
+  const TODAY = todayIso(home.timeZone);
   const sorted = repairs;
   return (
     <>
@@ -45,8 +45,8 @@ export default async function RepairsPage() {
                   <td className="px-5 py-3.5 text-slate-600">{r.technicianName ?? who[r.repairedBy]}</td>
                   <td className="px-5 py-3.5"><Badge tone={o.tone}>{o.label}</Badge></td>
                   <td className="px-5 py-3.5 text-right">
-                    <p className="font-medium tabular-nums text-slate-900">{lkr(r.partsCostLkr + r.labourCostLkr)}</p>
-                    <p className="text-xs tabular-nums text-slate-500">parts {r.partsCostLkr.toLocaleString()} · labour {r.labourCostLkr.toLocaleString()}</p>
+                    <p className="font-medium tabular-nums text-slate-900">{money(r.partsCost + r.labourCost, home.currency)}</p>
+                    <p className="text-xs tabular-nums text-slate-500">parts {r.partsCost.toLocaleString("en")} · labour {r.labourCost.toLocaleString("en")}</p>
                   </td>
                 </tr>
               );

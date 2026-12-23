@@ -20,5 +20,10 @@ export const AI_LIMITS = {
   chatsPerDay: 5,
   messagesPerConversation: 10,
   messagesPerDay: 40,
+  // Without an account. Counted per network address, which mobile users may share, so not too tight.
+  guestSchedulesPerDay: 10,
+  guestMessagesPerDay: 20,
+  guestBudgetShare: 0.5, // guests can't use up the budget of signed-in users
+  guestReserveUsd: 0.005, // held per request until the real cost is known
   dailyBudgetUsd: Number(process.env.AI_DAILY_BUDGET_USD ?? 2), // whole app, kill switch
 };

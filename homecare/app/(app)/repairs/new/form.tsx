@@ -10,7 +10,9 @@ import { createRepair } from "@/lib/actions/home";
 
 type Opt = { id: string; name: string };
 
-export function NewRepairForm({ appliances, suppliers, defaultAppliance }: { appliances: Opt[]; suppliers: Opt[]; defaultAppliance: string }) {
+export function NewRepairForm({ appliances, suppliers, defaultAppliance, currency, timeZone }: {
+  appliances: Opt[]; suppliers: Opt[]; defaultAppliance: string; currency: string; timeZone: string;
+}) {
   const router = useRouter();
   const [state, action, pending] = useActionState(createRepair, null);
   const [who, setWho] = useState("self");
@@ -29,7 +31,7 @@ export function NewRepairForm({ appliances, suppliers, defaultAppliance }: { app
         <Field label="Appliance">
           <Select name="appliance_id" defaultValue={defaultAppliance}>{appliances.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
-        <Field label="Repaired on"><Input name="repaired_on" type="date" defaultValue={todayIso()} max={todayIso()} required /></Field>
+        <Field label="Repaired on"><Input name="repaired_on" type="date" defaultValue={todayIso(timeZone)} max={todayIso(timeZone)} required /></Field>
         <div className="sm:col-span-2"><Field label="What was wrong?"><Textarea name="problem" required minLength={2} maxLength={500} placeholder="e.g. Motor hums but drum won't spin" /></Field></div>
         <Field label="Part replaced" hint="Describe the part, including its ratings"><Input name="part_description" maxLength={200} placeholder="e.g. 35 µF 450 VAC run capacitor" /></Field>
         <Field label="Bought from">
@@ -41,8 +43,8 @@ export function NewRepairForm({ appliances, suppliers, defaultAppliance }: { app
           </Select>
         </Field>
         <Field label="Technician or centre name (optional)"><Input name="technician_name" maxLength={100} disabled={who === "self"} /></Field>
-        <Field label="Parts cost (LKR)"><Input name="parts_cost_lkr" type="number" min={0} step="any" placeholder="0" /></Field>
-        <Field label="Labour cost (LKR)"><Input name="labour_cost_lkr" type="number" min={0} step="any" placeholder="0" /></Field>
+        <Field label={`Parts cost (${currency})`}><Input name="parts_cost_lkr" type="number" min={0} step="any" placeholder="0" /></Field>
+        <Field label={`Labour cost (${currency})`}><Input name="labour_cost_lkr" type="number" min={0} step="any" placeholder="0" /></Field>
         <Field label="Part warranty until (optional)"><Input name="warranty_until" type="date" /></Field>
         <Field label="Outcome">
           <Select name="outcome" defaultValue="fixed"><option value="fixed">Fixed</option><option value="partially_fixed">Partly fixed</option><option value="not_fixed">Not fixed</option></Select>

@@ -22,13 +22,13 @@ const stock: Record<StockStatus, { label: string; tone: "green" | "amber" | "sla
   out_of_stock: { label: "Out of stock", tone: "red" },
 };
 /** Listings older than 30 days are shown as "Call to confirm" (guide 10.6). */
-export function StockBadge({ status, updatedAt }: { status: StockStatus; updatedAt: string }) {
-  const effective: StockStatus = -daysFromToday(updatedAt) > 30 && status !== "out_of_stock" ? "call_to_confirm" : status;
+export function StockBadge({ status, updatedAt, today }: { status: StockStatus; updatedAt: string; today: string }) {
+  const effective: StockStatus = -daysFromToday(updatedAt, today) > 30 && status !== "out_of_stock" ? "call_to_confirm" : status;
   const s = stock[effective];
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <Badge tone={s.tone}>{s.label}</Badge>
-      <span className="text-[11px] text-slate-500">{updatedAgo(updatedAt)}</span>
+      <span className="text-[11px] text-slate-500">{updatedAgo(updatedAt, today)}</span>
     </span>
   );
 }
@@ -43,10 +43,10 @@ export function SafetyBadge({ level }: { level: SafetyLevel }) {
   return <Badge tone={s.tone}><Icon name="shield" className="size-3" />{s.label}</Badge>;
 }
 
-export function DueBadge({ date }: { date: string }) {
-  const d = daysFromToday(date);
+export function DueBadge({ date, today }: { date: string; today: string }) {
+  const d = daysFromToday(date, today);
   const tone = d < 0 ? "red" : d <= 7 ? "amber" : "slate";
-  return <Badge tone={tone}>{dueLabel(date)}</Badge>;
+  return <Badge tone={tone}>{dueLabel(date, today)}</Badge>;
 }
 
 export function VerifiedBadge() {

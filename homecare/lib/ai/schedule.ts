@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { AI_MODEL, aiConfigured, anthropic } from "./client";
-import { aiBlockedReason, recordUsage } from "./usage";
+import { type AiBlocked, aiBlockedReason, recordUsage } from "./usage";
+import { finishGuestAi, startGuestAi } from "./guest";
 import { SCHEDULE_SYSTEM } from "./prompts";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -18,17 +19,17 @@ const TaskSchema = z.object({
 const ScheduleSchema = z.object({ tasks: z.array(TaskSchema), general_note: z.string() });
 
 export type SuggestedTask = z.infer<typeof TaskSchema>;
-export type ScheduleResult = { source: "cache" | "ai" | "templates"; tasks: SuggestedTask[]; note?: string };
+export type ScheduleResult = { source: "cache" | "ai" | "templates"; tasks: SuggestedTask[]; note?: string; limit?: boolean };
 type ApplianceIn = { category: string; brand: string | null; model_number: string | null };
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 
-async function templateResult(category: string, note?: string): Promise<ScheduleResult> {
+async function templateResult(category: string, blocked?: AiBlocked): Promise<ScheduleResult> {
   const { data } = await supabaseAdmin().from("maintenance_templates")
     .select("title, interval_days, instructions").eq("category", category);
   return {
-    source: "templates", note,
+    source: "templates", note: blocked?.reason, limit: blocked?.limit,
     tasks: (data ?? []).map((t) => ({
       title: t.title, interval_days: t.interval_days, instructions: t.instructions ?? "",
       performed_by: /technician|professional/i.test(`${t.title} ${t.instructions}`) ? "technician" : "owner",
@@ -37,7 +38,8 @@ async function templateResult(category: string, note?: string): Promise<Schedule
   };
 }
 
-export async function getScheduleSuggestions(userId: string, a: ApplianceIn): Promise<ScheduleResult> {
+/** `userId` is null for visitors who are not signed in. */
+export async function getScheduleSuggestions(userId: string | null, a: ApplianceIn): Promise<ScheduleResult> {
   const db = supabaseAdmin();
   const key = [a.category, norm(a.brand ?? ""), norm(a.model_number ?? "")].join("|");
 
@@ -47,8 +49,15 @@ export async function getScheduleSuggestions(userId: string, a: ApplianceIn): Pr
 
   if (!aiConfigured()) return templateResult(a.category);
 
-  const blocked = await aiBlockedReason(userId, "schedule");
-  if (blocked) return templateResult(a.category, blocked);
+  let guestUsageId = 0;
+  if (userId) {
+    const blocked = await aiBlockedReason(userId, "schedule");
+    if (blocked) return templateResult(a.category, blocked);
+  } else {
+    const guest = await startGuestAi("schedule");
+    if ("blocked" in guest) return templateResult(a.category, guest.blocked);
+    guestUsageId = guest.id;
+  }
 
   try {
     const response = await anthropic().messages.parse({
@@ -61,7 +70,8 @@ export async function getScheduleSuggestions(userId: string, a: ApplianceIn): Pr
         content: `Appliance category: ${a.category}\nBrand: ${a.brand ?? "unknown"}\nModel number: ${a.model_number ?? "unknown"}`,
       }],
     });
-    await recordUsage(userId, "schedule", response.usage);
+    if (userId) await recordUsage(userId, "schedule", response.usage);
+    else await finishGuestAi(guestUsageId, response.usage);
     if (response.stop_reason !== "end_turn" || !response.parsed_output) return templateResult(a.category);
 
     const tasks = response.parsed_output.tasks.slice(0, 8).map((t) => ({ ...t, interval_days: clamp(t.interval_days, 7, 1095) }));

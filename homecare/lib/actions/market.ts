@@ -5,17 +5,21 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSession, isUuid, requireAdmin } from "@/lib/data";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { DISTRICTS, shopTypeLabels } from "@/lib/categories";
-import { type ActionState, checkFiles, dbError, files, firstError, str } from "./shared";
+import { shopTypeLabels } from "@/lib/categories";
+import { isCountry, isCurrency } from "@/lib/locale";
+import { type ActionState, amount, checkFiles, dbError, files, firstError, str } from "./shared";
 
 // ---------------------------------------------------------------- part requests
 const RequestInput = z.object({
   description: z.string().min(5, "Describe the part, including brand and model").max(500),
-  district: z.string().refine((d) => DISTRICTS.includes(d), "Pick a district"),
+  area: z.string().min(2, "Enter your town or area").max(120),
+  country: z.string().refine(isCountry, "Pick your country"),
 });
 
 export async function createPartRequest(_: ActionState, fd: FormData): Promise<ActionState> {
-  const parsed = RequestInput.safeParse({ description: str(fd, "description") ?? "", district: str(fd, "district") ?? "" });
+  const parsed = RequestInput.safeParse({
+    description: str(fd, "description") ?? "", area: str(fd, "area") ?? "", country: str(fd, "country") ?? "",
+  });
   if (!parsed.success) return { error: firstError(parsed.error) };
   const photos = files(fd, "photo");
   const fileError = checkFiles(photos, 1);
@@ -30,12 +34,16 @@ export async function createPartRequest(_: ActionState, fd: FormData): Promise<A
     const { error } = await db.storage.from("appliance-photos").upload(path, f, { contentType: f.type });
     if (!error) photoPath = `appliance-photos/${path}`;
   }
+  const v = parsed.data;
+  // The home's place only helps if the request is for the same country. Every shop owner can read it, so round to about 11 km.
+  const at = v.country === home.country ? home.location : null;
   const { error } = await db.from("part_requests").insert({
-    user_id: user.id, description: parsed.data.description, district: parsed.data.district, photo_path: photoPath,
+    user_id: user.id, description: v.description, district: v.area, country: v.country, photo_path: photoPath,
+    lat: at ? Number(at[0].toFixed(1)) : null, lng: at ? Number(at[1].toFixed(1)) : null,
   });
   if (error) return { error: dbError(error, "Could not post the request.") };
   revalidatePath("/requests");
-  return { ok: "Request posted. Shops in your district can now reply." };
+  return { ok: "Request posted. Shops in your country can now reply." };
 }
 
 export async function setPartRequestStatus(id: string, status: "found" | "closed" | "open"): Promise<ActionState> {
@@ -51,19 +59,21 @@ export async function setPartRequestStatus(id: string, status: "found" | "closed
 const ShopInput = z.object({
   name: z.string().min(2, "Enter the shop name").max(100),
   types: z.array(z.string().refine((t) => t in shopTypeLabels)).min(1, "Pick at least one shop type"),
-  phone: z.string().regex(/^[0-9 +()-]{9,15}$/, "Enter a valid phone number"),
-  whatsapp: z.string().regex(/^94\d{9}$/, "WhatsApp number must look like 94771234567"),
+  phone: z.string().max(25).regex(/^\+?(?:[ ()./-]*\d){6,15}$/, "Enter a valid phone number"),
+  whatsapp: z.string().regex(/^[1-9]\d{7,14}$/, "Enter the WhatsApp number with its country code, like +44 7700 900123").optional(),
   address: z.string().min(5, "Enter the shop address").max(200),
-  district: z.string().refine((d) => DISTRICTS.includes(d), "Pick a district"),
-  lat: z.coerce.number().min(5.8, "Pick the shop location on the map").max(9.9),
-  lng: z.coerce.number().min(79.5, "Pick the shop location on the map").max(82),
+  area: z.string({ error: "Enter the shop's town or area" }).min(2, "Enter the shop's town or area").max(120),
+  country: z.string({ error: "Pick the shop's country" }).refine(isCountry, "Pick the shop's country"),
+  currency: z.string({ error: "Pick the currency of your prices" }).refine(isCurrency, "Pick the currency of your prices"),
+  lat: z.string({ error: "Tap the map to place the pin on your shop" }).transform(Number).pipe(z.number().min(-90).max(90)),
+  lng: z.string({ error: "Tap the map to place the pin on your shop" }).transform(Number).pipe(z.number().min(-180).max(180)),
   opening_hours: z.string().max(100).optional(),
 });
 
 export async function registerShop(_: ActionState, fd: FormData): Promise<ActionState> {
   const parsed = ShopInput.safeParse({
-    name: str(fd, "name"), types: fd.getAll("types"), phone: str(fd, "phone"), whatsapp: str(fd, "whatsapp")?.replace(/\D/g, ""),
-    address: str(fd, "address"), district: str(fd, "district"), lat: str(fd, "lat"), lng: str(fd, "lng"),
+    name: str(fd, "name"), types: fd.getAll("types"), phone: str(fd, "phone"), whatsapp: str(fd, "whatsapp")?.replace(/\D/g, "").replace(/^00/, ""),
+    address: str(fd, "address"), area: str(fd, "area"), country: str(fd, "country"), currency: str(fd, "currency"), lat: str(fd, "lat"), lng: str(fd, "lng"),
     opening_hours: str(fd, "opening_hours"),
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
@@ -72,8 +82,8 @@ export async function registerShop(_: ActionState, fd: FormData): Promise<Action
   if (existing) return { error: "You already have a shop." };
   const v = parsed.data;
   const { error } = await db.from("suppliers").insert({
-    owner_id: user.id, name: v.name, types: v.types, phone: v.phone, whatsapp: v.whatsapp, address: v.address,
-    district: v.district, location: `SRID=4326;POINT(${v.lng} ${v.lat})`, opening_hours: v.opening_hours ?? null, verified: false,
+    owner_id: user.id, name: v.name, types: v.types, phone: v.phone, whatsapp: v.whatsapp ?? null, address: v.address,
+    district: v.area, country: v.country, currency: v.currency, location: `SRID=4326;POINT(${v.lng} ${v.lat})`, opening_hours: v.opening_hours ?? null, verified: false,
   });
   if (error) return { error: dbError(error, "Could not register the shop.") };
   revalidatePath("/supplier");
@@ -89,7 +99,7 @@ async function myShopId() {
 const ListingInput = z.object({
   componentId: z.string().uuid().nullable(),
   freeText: z.string().trim().max(200).nullable(),
-  priceLkr: z.number().min(0).max(10_000_000).nullable(),
+  price: amount.nullable(),
   stockStatus: z.enum(["in_stock", "low_stock", "call_to_confirm", "out_of_stock"]),
 }).refine((x) => x.componentId || x.freeText, "Pick a catalogue part or describe it");
 
@@ -101,7 +111,7 @@ export async function addListing(input: z.input<typeof ListingInput>): Promise<A
   const v = parsed.data;
   const { error } = await db.from("supplier_listings").insert({
     supplier_id: shopId, component_id: v.componentId, free_text: v.componentId ? null : v.freeText,
-    price_lkr: v.priceLkr, stock_status: v.stockStatus,
+    price_lkr: v.price, stock_status: v.stockStatus,
   });
   if (error) return { error: dbError(error) };
   revalidatePath("/supplier");
@@ -110,7 +120,7 @@ export async function addListing(input: z.input<typeof ListingInput>): Promise<A
 
 const ListingPatch = z.object({
   id: z.string().uuid(),
-  priceLkr: z.number().min(0).max(10_000_000).nullable().optional(),
+  price: amount.nullable().optional(),
   stockStatus: z.enum(["in_stock", "low_stock", "call_to_confirm", "out_of_stock"]).optional(),
 });
 
@@ -119,7 +129,7 @@ export async function updateListing(input: z.input<typeof ListingPatch>): Promis
   if (!parsed.success) return { error: firstError(parsed.error) };
   const { db } = await getSession();
   const patch: Record<string, unknown> = {};
-  if (parsed.data.priceLkr !== undefined) patch.price_lkr = parsed.data.priceLkr;
+  if (parsed.data.price !== undefined) patch.price_lkr = parsed.data.price;
   if (parsed.data.stockStatus) patch.stock_status = parsed.data.stockStatus;
   const { data, error } = await db.from("supplier_listings").update(patch).eq("id", parsed.data.id).select("updated_at").single();
   if (error) return { error: dbError(error) };
@@ -138,7 +148,7 @@ export async function deleteListing(id: string): Promise<ActionState> {
 
 const ResponseInput = z.object({
   requestId: z.string().uuid(),
-  priceLkr: z.number().min(0).max(10_000_000).nullable(),
+  price: amount.nullable(),
   message: z.string().trim().min(2, "Add a short message").max(300),
 });
 
@@ -148,7 +158,7 @@ export async function respondToRequest(input: z.input<typeof ResponseInput>): Pr
   const { db, shopId } = await myShopId();
   if (!shopId) return { error: "Register your shop first." };
   const { error } = await db.from("part_request_responses").insert({
-    request_id: parsed.data.requestId, supplier_id: shopId, price_lkr: parsed.data.priceLkr, message: parsed.data.message,
+    request_id: parsed.data.requestId, supplier_id: shopId, price_lkr: parsed.data.price, message: parsed.data.message,
   });
   if (error) return { error: dbError(error, "Could not send the reply.") };
   revalidatePath("/supplier");

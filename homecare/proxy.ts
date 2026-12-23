@@ -1,10 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { PROTECTED } from "@/lib/routes";
 
-// Signed-in area. Everything else (landing, login, auth callbacks, API routes) is public here;
-// API routes check auth themselves.
-const PROTECTED = ["/dashboard", "/ai", "/appliances", "/maintenance", "/repairs", "/expenses",
-  "/parts", "/suppliers", "/requests", "/supplier", "/admin", "/settings"];
+// Pages in PROTECTED need an account. Everything else is public here; API routes check auth themselves.
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -41,5 +39,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Public pages (guides, legal) and crawler files skip this: no session lookup, straight from the CDN
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|guides|maintenance-schedule|appliance-maintenance-log|about|privacy|terms|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|csv)$).*)"],
 };
